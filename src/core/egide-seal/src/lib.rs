@@ -709,8 +709,8 @@ mod tests {
         let init_result = manager.initialize(config).await.unwrap();
 
         // Submit 3 shares (threshold)
-        for i in 0..3 {
-            let progress = manager.unseal(&init_result.shares[i]).await.unwrap();
+        for (i, share) in init_result.shares.iter().take(3).enumerate() {
+            let progress = manager.unseal(share).await.unwrap();
 
             if i < 2 {
                 assert!(progress.sealed);
