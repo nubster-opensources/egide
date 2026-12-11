@@ -1,5 +1,7 @@
 # KMS API
 
+> **Design proposal, not implemented.** This page describes a target design kept for discussion. Nothing on it is served by Egide today, and the design may change before it ships. See the [roadmap](../../explanation/roadmap.md) for its status.
+
 > **Status: planned for 0.6.0, not implemented yet.** This page describes the target design. The `egide-kms` crate currently ships as a placeholder and no `/v1/kms/*` endpoint is served.
 
 The KMS API will provide endpoints for key management and cryptographic operations.
@@ -321,5 +323,5 @@ GET /v1/kms/keys/:name/export
 
 ## Next Steps
 
-- [Transit API](transit.md): Encryption as a Service
-- [PKI API](pki.md): Certificate management
+- [Transit API](../../api/transit.md): Encryption as a Service
+- [PKI API](../pki/api.md): Certificate management

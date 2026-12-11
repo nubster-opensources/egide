@@ -8,8 +8,8 @@ This guide covers the different ways to deploy Egide.
 |--------|----------|------------|
 | [Docker](#docker) | Quick start, development | ⭐ |
 | [Docker Compose](#docker-compose) | Small production | ⭐⭐ |
-| [Kubernetes](#kubernetes) | Enterprise, scaling | ⭐⭐⭐ |
-| [Binary](#binary) | Bare metal, custom | ⭐⭐ |
+| [Kubernetes](#kubernetes) | Existing clusters, single replica | ⭐⭐⭐ |
+| [Binary](#binary) | Bare metal, built from source | ⭐⭐ |
 
 ## Docker
 
@@ -55,32 +55,19 @@ services:
 
 ## Kubernetes
 
-Scalable deployment with Helm.
+A single replica with plain manifests, a persistent volume and a default-deny `NetworkPolicy`. There is no Helm chart and no multi-replica setup yet: see the [target deployment](../design/kubernetes.md).
 
-```bash
-helm repo add nubster https://charts.nubster.com
-helm install egide nubster/egide \
-  --set persistence.enabled=true \
-  --set ha.enabled=true
-```
-
-**Use case:** Enterprise, high availability, auto-scaling.
+**Use case:** teams that already run their workloads on Kubernetes.
 
 ➡️ [Kubernetes Deployment Guide](./kubernetes.md)
 
 ## Binary
 
-Direct installation from release binaries.
+Build from source and run under systemd. No prebuilt binaries are published yet.
 
 ```bash
-# Download
-curl -LO https://github.com/nubster-opensources/egide/releases/latest/download/egide-linux-amd64.tar.gz
-
-# Extract
-tar -xzf egide-linux-amd64.tar.gz
-
-# Install
-sudo mv egide-server egide /usr/local/bin/
+cargo build --release -p egide-server -p egide-cli --locked
+sudo install -m 0755 target/release/egide-server target/release/egide /usr/local/bin/
 ```
 
 **Use case:** Bare metal servers, air-gapped environments.
@@ -91,12 +78,7 @@ sudo mv egide-server egide /usr/local/bin/
 
 ### Single Node vs. Cluster
 
-| Aspect | Single Node | Cluster |
-|--------|-------------|---------|
-| Setup | Simple | Complex |
-| Availability | No redundancy | High availability |
-| Scaling | Vertical only | Horizontal |
-| Use case | Dev, small prod | Enterprise |
+Egide runs as a single node today. Clustering and high availability are planned for 1.1.0, after the single-node 1.0.0 (see the [roadmap](../explanation/roadmap.md) and the [high availability design](../design/high-availability.md)). Plan for availability with backups and a tested restore procedure, not with replicas.
 
 ### Storage Backend
 
@@ -104,25 +86,6 @@ sudo mv egide-server egide /usr/local/bin/
 |---------|----------|
 | SQLite | Only backend `egide-server` runs today, single instance |
 | PostgreSQL | Planned: production, clustering (crate exists, not wired into the server yet) |
-
-## Quick Comparison
-
-```text
-                    ┌─────────────────────────────────────┐
-                    │         DEPLOYMENT COMPLEXITY        │
-                    │                                     │
-     Simple ◄───────┼──────────────────────────────►Complex
-                    │                                     │
-     ┌──────────┐   │   ┌──────────────┐   ┌───────────┐│
-     │  Docker  │   │   │Docker Compose│   │Kubernetes ││
-     │ (Sealed) │   │   │ + PostgreSQL │   │  + Helm   ││
-     └──────────┘   │   └──────────────┘   └───────────┘│
-         │         │          │                  │      │
-         ▼         │          ▼                  ▼      │
-     Development   │    Small/Medium          Enterprise│
-                    │      Production                    │
-                    └─────────────────────────────────────┘
-```
 
 ## System Requirements
 
@@ -158,5 +121,5 @@ sudo mv egide-server egide /usr/local/bin/
 ## Related
 
 - [Production Checklist](./production-checklist.md)
-- [High Availability](../guides/high-availability.md)
+- [High Availability](../design/high-availability.md) (design proposal, not implemented)
 - [Backup & Recovery](../guides/backup.md)

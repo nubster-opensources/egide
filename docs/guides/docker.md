@@ -276,4 +276,4 @@ docker exec egide egide operator unseal KEY3
 ## Next Steps
 
 - [Production Deployment](production.md): Production best practices
-- [High Availability](high-availability.md): HA deployment
+- [High Availability](../design/high-availability.md) (design proposal, not implemented): HA deployment

@@ -263,4 +263,4 @@ Planned storage backends:
 
 - [Deployment Guide](../deployment/overview.md)
 - [Backup & Recovery](../guides/backup.md)
-- [High Availability](../guides/high-availability.md)
+- [High Availability](../design/high-availability.md) (design proposal, not implemented)

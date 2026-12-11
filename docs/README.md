@@ -6,7 +6,7 @@ Welcome to the official documentation for **Egide**, a self-hosted secrets manag
 
 Egide (from Greek *aegis*, the shield of Athena) is a unified server for managing secrets, cryptographic keys and certificates. Built with security and data ownership in mind, Egide is designed around four engines. Two are implemented today, two are planned:
 
-- **Secrets Engine** (implemented): secure storage for sensitive data with versioning and rotation
+- **Secrets Engine** (implemented): secure storage for sensitive data with versioning and soft delete
 - **Transit Engine** (implemented): encryption as a service without exposing keys
 - **KMS Engine** (planned 0.6.0): cryptographic key management with sign and verify operations
 - **PKI Engine** (unscheduled): internal certificate authority for TLS and mTLS certificates
@@ -26,15 +26,12 @@ See the [Roadmap](explanation/roadmap.md) for the release plan.
 - [Architecture](concepts/architecture.md): how Egide is designed
 - [Secrets Engine](concepts/secrets-engine.md): key/value secrets storage
 - [Transit Engine](concepts/transit-engine.md): encryption as a service
-- [KMS Engine](concepts/kms-engine.md): key management and cryptographic operations (planned 0.6.0)
-- [PKI Engine](concepts/pki-engine.md): certificate authority and certificate management (unscheduled)
 - [Authentication](concepts/authentication.md): authentication methods
 
 ### Guides
 
 - [Docker Deployment](guides/docker.md): deploy with Docker and Docker Compose
 - [Production Deployment](guides/production.md): best practices for production
-- [High Availability](guides/high-availability.md): HA deployment patterns
 - [Backup and Recovery](guides/backup.md): backup and disaster recovery
 
 ### API Reference
@@ -42,8 +39,6 @@ See the [Roadmap](explanation/roadmap.md) for the release plan.
 - [API Overview](api/overview.md): REST API conventions and authentication
 - [Secrets API](api/secrets.md): `/v1/secrets/*` endpoints
 - [Transit API](api/transit.md): `/v1/transit/*` endpoints
-- [KMS API](api/kms.md): `/v1/kms/*` endpoints (planned 0.6.0, not served yet)
-- [PKI API](api/pki.md): `/v1/pki/*` endpoints (planned but unscheduled, not served yet)
 - [System API](api/system.md): `/v1/sys/*` endpoints
 
 ### Security
@@ -55,6 +50,10 @@ See the [Roadmap](explanation/roadmap.md) for the release plan.
 
 - [MSRV Policy](MSRV_POLICY.md): minimum supported Rust version guarantees
 - [Semver Policy](SEMVER_POLICY.md): API stability and versioning conventions
+
+### Design proposals
+
+- [Design proposals](design/README.md): KMS, PKI, high availability and the Kubernetes target deployment. Not implemented, kept for discussion.
 
 ### Decisions
 

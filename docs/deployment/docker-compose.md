@@ -339,4 +339,4 @@ networks:
 
 - [Kubernetes Deployment](./kubernetes.md)
 - [Production Checklist](./production-checklist.md)
-- [High Availability Guide](../guides/high-availability.md)
+- [High Availability Guide](../design/high-availability.md) (design proposal, not implemented)
