@@ -44,6 +44,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   cannot be shared between pods. Installation guides build from source instead
   of downloading release archives that were never published, and the unseal
   script that stored shares on the server host is removed.
+- Contributing guide rewritten: Rust 1.94 and `protoc` prerequisites, the
+  exact CI checks, the definition of a ready pull request, branch naming,
+  and a link to the Code of Conduct. A governance document describes the
+  maintainer role, how decisions are made and how releases are cut.
+- CI: `cargo deny` now checks licenses too. `egide-integration-tests` declares
+  the workspace license, which it was missing.
 - Prefer dependency versions compatible with the declared Rust 1.94 MSRV during Cargo updates.
 - Transit: `create_key` refuses `chacha20-poly1305` at creation time. That
   type was accepted since 0.1.0 but never actually implemented: keys created

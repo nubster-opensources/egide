@@ -1,116 +1,130 @@
 # Contributing to Egide
 
-Thank you for your interest in contributing to Egide! This document provides guidelines and information for contributors.
+Thank you for your interest in Egide. This page explains how to propose a
+change and what a change needs before it can be merged.
+
+Egide is a security product. The bar for a merged change is correspondingly
+high: tests first, no shortcut on safety, and documentation that never claims
+more than the code does.
 
 ## Code of Conduct
 
-Please be respectful and constructive in all interactions. We are committed to providing a welcoming and inclusive environment.
+Everyone taking part in this project follows the
+[Nubster open source Code of Conduct](https://github.com/nubster-opensources/.github/blob/main/CODE_OF_CONDUCT.md).
+Report unacceptable behaviour to conduct@nubster.com.
 
-## How to Contribute
+## Security vulnerabilities
 
-### Reporting Issues
+**Never open a public issue for a vulnerability.** Follow
+[SECURITY.md](SECURITY.md) and report it privately to security@nubster.com.
 
-- Use GitHub Issues to report bugs or request features
-- Search existing issues before creating a new one
-- Provide clear reproduction steps for bugs
-- Include relevant system information (OS, Rust version, etc.)
+## Where to start
 
-### Pull Requests
+- Read the [roadmap](docs/explanation/roadmap.md): it explains the release
+  order and why safety work comes before new features.
+- Pick an issue from the current milestone. Issues labelled
+  `good first issue` are small and well scoped.
+- For anything larger than a bug fix, open an issue first and agree on the
+  approach before writing code. Durable design decisions are recorded as
+  [architecture decision records](docs/adr/README.md).
+- Features that are designed but not implemented live in
+  [docs/design](docs/design/README.md). They are proposals, not commitments.
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/my-feature`)
-3. Make your changes
-4. Ensure all tests pass (`cargo test`)
-5. Run linting (`cargo clippy`)
-6. Format code (`cargo fmt`)
-7. Commit with clear messages
-8. Push and create a Pull Request
-
-### Commit Messages
-
-Follow conventional commits format:
-
-```
-type(scope): description
-
-[optional body]
-```
-
-Types: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`
-
-Examples:
-- `feat(secrets): add secret versioning support`
-- `fix(kms): handle key rotation edge case`
-- `docs: update API documentation`
-
-## Development Setup
+## Development setup
 
 ### Prerequisites
 
-- Rust 1.79 or later
-- PostgreSQL 16+ (for integration tests)
-- Docker (optional, for containerized testing)
+- Rust 1.94 or later (the MSRV, see the [MSRV policy](docs/MSRV_POLICY.md)).
+  The pinned toolchain in `rust-toolchain.toml` is installed automatically by
+  `rustup`.
+- `protoc`, the Protocol Buffers compiler (`protobuf-compiler` on Debian and
+  Ubuntu), required to build the gRPC API.
+- Docker, for the PostgreSQL storage tests: they start a disposable database
+  with testcontainers. Without Docker, exclude that crate with
+  `--exclude egide-storage-postgres`.
 
-### Building
-
-```bash
-# Build all crates
-cargo build
-
-# Build in release mode
-cargo build --release
-```
-
-### Testing
+### Build and test
 
 ```bash
-# Run all tests
-cargo test
-
-# Run tests for a specific crate
-cargo test -p egide-crypto
-
-# Check that the README, status.toml, version and links agree
-cargo test -p egide-docs-tests
-
-# Run with logging
-RUST_LOG=debug cargo test
+cargo build -p egide-server -p egide-cli   # the integration tests run these binaries
+cargo test --all-features
 ```
 
-A change to a feature status goes into `docs/status.toml` and the README capability table together; `cargo test -p egide-docs-tests` checks that they agree.
+## Before you open a pull request
 
-### Linting
+Run the same checks as the CI, in this order:
 
 ```bash
-# Check for issues
-cargo clippy --all-targets -- -D warnings
-
-# Format code
-cargo fmt --all
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo test --all-features
+cargo deny check advisories bans licenses sources
 ```
 
-## Architecture Guidelines
+A pull request is ready when:
 
-### Code Style
+- the tests were written first and fail without the change (bug fixes include
+  a regression test);
+- Clippy passes with the workspace lints (`all` and `pedantic` denied);
+- every public item has an English doc comment;
+- `CHANGELOG.md` has an entry under `[Unreleased]`;
+- the documentation describes only what the code does. A feature status change
+  goes into `docs/status.toml` and the README capability table together;
+  `cargo test -p egide-docs-tests` checks that they agree, along with the
+  announced version, relative links and design-page banners.
 
-- Follow Rust API guidelines
-- Use `thiserror` for error types
-- Document all public items with Rustdoc
-- Avoid `unsafe` unless absolutely necessary
-- Use `zeroize` for sensitive data
+## Branches and commits
 
-### Security Considerations
+Work on a short-lived branch from `main`, named after its intent:
+`feature/<slug>`, `fix/<slug>`, `docs/<slug>`, `chore/<slug>` or
+`refactor/<slug>`. Changes reach `main` only through a reviewed pull request.
 
-- Never log secrets or keys
-- Zeroize sensitive data when done
-- Use constant-time comparisons for secrets
-- Validate all inputs
-- Follow the principle of least privilege
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/):
+
+```text
+type(scope): description
+
+Why the change is needed, in a few lines.
+```
+
+Types: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `ci`.
+
+Examples:
+
+- `fix(seal): reject malformed unseal shares instead of panicking`
+- `test(secrets): cover concurrent writes to the same path`
+- `docs: document the bootstrap trust boundary`
+
+## Code rules
+
+- `unsafe` code is forbidden by the workspace lints.
+- No `unwrap()` or `expect()` outside tests: return a typed error
+  (`thiserror`).
+- Identifiers in English, without abbreviations other than standard ones
+  (`id`, `url`, `io`).
+
+### Security rules
+
+- Never log, print or put in an error message a secret, a key, a token or an
+  unseal share.
+- Zeroize sensitive data as soon as it is no longer needed (`zeroize`).
+- Compare secrets in constant time (`subtle`).
+- Validate every input at the API boundary.
+- A safety property is never traded for convenience, cost or speed. If a
+  change weakens one, say so explicitly in the pull request.
+
+## Governance
+
+How decisions are made and who maintains the project is described in
+[GOVERNANCE.md](GOVERNANCE.md).
 
 ## License
 
-Egide is dual licensed under the MIT and Apache 2.0 licenses. Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in the work by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.
+Egide is dual licensed under the MIT and Apache 2.0 licenses. Unless you
+explicitly state otherwise, any contribution intentionally submitted for
+inclusion in the work by you, as defined in the Apache-2.0 license, shall be
+dual licensed as above, without any additional terms or conditions.
 
-## Questions?
+## Questions
 
-Feel free to open an issue or reach out to the maintainers.
+Open an issue in the tracker, or reach the maintainers through it.
