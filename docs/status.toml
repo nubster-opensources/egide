@@ -1,0 +1,95 @@
+# Single source of the capability table in README.md ("Status" section).
+#
+# `cargo test -p egide-docs-tests` fails when the README table has different
+# rows, a different order, or a different status cell. Edit this file and the
+# README table together.
+#
+# Statuses:
+#   alpha        shipped, with known limitations; needs `version` (shipped in)
+#   partial      partly implemented; `version` is optional (target release)
+#   planned      scheduled; needs `version` (target release)
+#   unscheduled  no target release; must not have a `version`
+
+[[capability]]
+name = "Crypto core (AES-256-GCM, HKDF, CSPRNG, zeroization)"
+status = "alpha"
+version = "0.1.0"
+
+[[capability]]
+name = "Encrypted SQLite storage at rest"
+status = "alpha"
+version = "0.1.0"
+
+[[capability]]
+name = "Secrets engine (versioned key/value, hierarchical paths, soft delete)"
+status = "alpha"
+version = "0.1.0"
+
+[[capability]]
+name = "Transit engine (named keys, encrypt, decrypt, rewrap, datakey, key rotation) over the API"
+status = "alpha"
+version = "0.1.0"
+
+[[capability]]
+name = "Seal/unseal with Shamir secret sharing"
+status = "alpha"
+version = "0.1.0"
+
+[[capability]]
+name = "REST API and gRPC API"
+status = "alpha"
+version = "0.1.0"
+
+[[capability]]
+name = "Root token and native service tokens"
+status = "alpha"
+version = "0.1.0"
+
+[[capability]]
+name = "CLI tool (operator and secrets commands)"
+status = "alpha"
+version = "0.1.0"
+
+[[capability]]
+name = "Safe bootstrap, transport and listener defaults"
+status = "planned"
+version = "0.2.0"
+
+[[capability]]
+name = "PostgreSQL backend (crate exists, not selectable by the server)"
+status = "partial"
+version = "0.5.0"
+
+[[capability]]
+name = "Path-based policies, token TTL and revocation, AppRole auth"
+status = "planned"
+version = "0.3.0"
+
+[[capability]]
+name = "Append-only HMAC-signed audit log"
+status = "planned"
+version = "0.4.0"
+
+[[capability]]
+name = "Backup and restore, metrics and traces, signed artifacts"
+status = "planned"
+version = "0.5.0"
+
+[[capability]]
+name = "KMS engine and Transit sign, verify, hash and HMAC"
+status = "planned"
+version = "0.6.0"
+
+[[capability]]
+name = "Production-ready single node"
+status = "planned"
+version = "1.0.0"
+
+[[capability]]
+name = "High availability"
+status = "planned"
+version = "1.1.0"
+
+[[capability]]
+name = "PKI engine (internal certificate authority)"
+status = "unscheduled"

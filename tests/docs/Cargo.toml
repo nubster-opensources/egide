@@ -1,0 +1,16 @@
+[package]
+name = "egide-docs-tests"
+description = "Fails the build when the documentation drifts from its sources of truth."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { workspace = true }
+thiserror = { workspace = true }
+toml = "1"

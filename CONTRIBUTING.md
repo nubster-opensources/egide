@@ -70,9 +70,14 @@ cargo test
 # Run tests for a specific crate
 cargo test -p egide-crypto
 
+# Check that the README, status.toml, version and links agree
+cargo test -p egide-docs-tests
+
 # Run with logging
 RUST_LOG=debug cargo test
 ```
+
+A change to a feature status goes into `docs/status.toml` and the README capability table together; `cargo test -p egide-docs-tests` checks that they agree.
 
 ### Linting
 
