@@ -28,6 +28,7 @@ members = [
 
     # Integration tests
     "tests/integration",
+    "tests/docs",
 ]
 
 [workspace.package]
