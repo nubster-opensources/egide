@@ -17,7 +17,7 @@ within the infrastructure you operate. Nothing is transmitted to external servic
 
 Every operation that touches Egide produces a structured log entry. The audit log is:
 
-> **Status: planned for 0.2.0, not implemented yet.** The append-only, HMAC-signed
+> **Status: planned for 0.4.0, not implemented yet.** The append-only, HMAC-signed
 > audit log described below is on the roadmap. Today, `tracing` request logs
 > (stderr, filtered by `RUST_LOG`) are the only operational log output; they are
 > not append-only, signed, or exportable through the CLI or API.
@@ -76,7 +76,7 @@ Egide authenticates every request with a bearer token (`Authorization: Bearer <t
 
 ## Key lifecycle and rotation
 
-The Transit engine manages cryptographic keys with versioning built in. (The KMS engine referenced elsewhere in this document is planned for 0.3.0 and not implemented yet; see [KMS Engine](../concepts/kms-engine.md).)
+The Transit engine manages cryptographic keys with versioning built in. (The KMS engine referenced elsewhere in this document is planned for 0.6.0 and not implemented yet; see [KMS Engine](../concepts/kms-engine.md).)
 
 - Keys are never exported in plaintext. Applications request encrypt/decrypt
   operations through the Transit engine; the key material never leaves the server.

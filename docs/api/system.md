@@ -176,9 +176,9 @@ System endpoints return errors as a flat JSON object:
 >
 > - `GET /v1/sys/seal-status` (use `GET /v1/sys/status` or `/v1/sys/health` instead)
 > - `POST /v1/sys/generate-root/*` (root token regeneration; the root token is issued once at init)
-> - `GET|POST|DELETE /v1/sys/audit*` (audit devices; audit log planned for 0.2.0)
+> - `GET|POST|DELETE /v1/sys/audit*` (audit devices; audit log planned for 0.4.0)
 > - `GET|POST|DELETE /v1/sys/policies*` (policy management; no policy engine exists yet)
-> - `GET|POST /v1/sys/auth*` (pluggable auth methods; AppRole planned for 0.2.0)
+> - `GET|POST /v1/sys/auth*` (pluggable auth methods; AppRole planned for 0.3.0)
 > - `GET|POST /v1/sys/leases*` (lease management)
 > - `GET /metrics` (Prometheus metrics)
 > - `GET|POST /v1/sys/config*` (there is no configuration file; see [Configuration](../getting-started/configuration.md))

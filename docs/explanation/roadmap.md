@@ -1,242 +1,251 @@
 # Roadmap
 
-> **Vision**: a modern secrets management platform, secure by design, simple to
-> operate, accessible to all.
+> **Vision**: a self-hosted secrets manager and encryption service, secure by
+> default, simple to operate, and honest about what it guarantees.
 
-This is the single source of truth for the planned features and milestones of
-egide. Every feature is designed with security as the primary concern: for the
-detailed threat model and guarantees, see the [security model](../security/model.md).
+This page is the single source of truth for the planned releases of Egide. Each
+release maps to a milestone in the issue tracker, and the milestone is where the
+detailed work lives. When this page and a milestone disagree, the milestone is
+being updated: open an issue.
 
-## Milestones at a glance
+For the detailed threat model and guarantees, see the
+[security model](../security/model.md).
+
+## How this roadmap is ordered
+
+Egide is a security product, so the sequence follows one rule: **make what is
+already shipped safe before shipping more surface.**
+
+1. Fix the shipped surface first (0.2.x).
+2. Then control who can do what (0.3.0), and prove what happened (0.4.0).
+3. Then make a single node operable and recoverable (0.5.0).
+4. Only then widen the cryptographic surface (0.6.0).
+5. Declare 1.0 on a single node, after an external review.
+6. Clustering comes after 1.0. PKI waits for proven demand.
+
+Nothing on this page is a delivery date. A release ships when its exit criteria
+are met, not before.
+
+## Feature status
+
+Every capability carries one of these statuses, here and in the README:
+
+| Status | Meaning |
+| --- | --- |
+| **alpha** | Implemented and released. Usable for evaluation. Known security findings may be open: read the [known limitations](../../SECURITY.md#known-limitations). |
+| **partial** | Code exists in the workspace but is not usable end to end (for example a crate the server cannot select yet). |
+| **planned** | Not implemented. Scheduled in the release named next to it. |
+| **unscheduled** | Not implemented and deliberately not scheduled. |
+
+No capability is production-ready today. **Production-ready** is the status
+1.0.0 grants, release by release, once the qualification gate below passes.
+
+## Releases at a glance
 
 | Version | Theme | Status |
 | --- | --- | --- |
-| 0.1.0 | Foundation: crypto core, secrets engine, seal and unseal, REST and gRPC, SQLite and PostgreSQL | released |
-| 0.2.0 | Auth and policies: token management, YAML ACLs, AppRole, audit log | planned |
-| 0.3.0 | KMS and Transit: named keys, rotation, encryption as a service | planned |
-| 0.4.0 | PKI: internal CA, certificate issuance and revocation | planned |
-| 1.0.0 | Production ready: high availability, observability, stable API | planned |
+| 0.1.0 | Foundation: crypto core, secrets, Transit, seal and unseal, REST and gRPC, SQLite | released 2026-07-10 |
+| [0.2.0](https://github.com/nubster-opensources/egide/milestone/2) | Secure by default | next |
+| [0.2.1](https://github.com/nubster-opensources/egide/milestone/11) | Security patch follow-up | planned |
+| [0.2.2](https://github.com/nubster-opensources/egide/milestone/7) | Correctness and storage parity | planned |
+| [0.3.0](https://github.com/nubster-opensources/egide/milestone/3) | Identity and default-deny authorization | planned |
+| [0.4.0](https://github.com/nubster-opensources/egide/milestone/8) | Tamper-evident audit and administration | planned |
+| [0.5.0](https://github.com/nubster-opensources/egide/milestone/4) | Single-node operational readiness | planned |
+| [0.6.0](https://github.com/nubster-opensources/egide/milestone/5) | Transit and KMS consolidation | planned |
+| [1.0.0](https://github.com/nubster-opensources/egide/milestone/6) | Production-ready single node | planned |
+| [1.1.0](https://github.com/nubster-opensources/egide/milestone/9) | High availability and clustering | planned |
+| [PKI](https://github.com/nubster-opensources/egide/milestone/10) | Internal certificate authority | unscheduled |
 
 ## Design principles
 
-1. **Security first.** Secure by default, with no shortcuts.
-2. **Simplicity.** Easy to understand, easy to operate.
-3. **No lock-in.** Plain REST and gRPC, hierarchical paths, YAML policies.
-4. **Memory safety.** Rust with zeroization for all sensitive data.
-5. **Observability.** Logs, metrics, and traces built in.
+1. **Security first.** Secure by default. No trade of safety against cost or time.
+2. **Honesty.** A control that is not implemented is never described as one.
+3. **Simplicity.** Easy to understand, easy to operate.
+4. **No lock-in.** Plain REST and gRPC, hierarchical paths, YAML policies.
+5. **Memory safety.** Rust, no `unsafe`, zeroization of sensitive data.
 
 ---
 
 ## 0.1.0 - Foundation (released)
 
-**Goal**: a functional secrets store for managing secrets in development.
+What shipped, with its real status:
 
-### Storage
+| Capability | Status |
+| --- | --- |
+| Crypto core: AES-256-GCM, HKDF-SHA256, OS CSPRNG, zeroization | alpha |
+| Encrypted SQLite storage at rest | alpha |
+| Secrets engine: versioned key/value, hierarchical paths, soft delete, prefix listing | alpha |
+| Transit engine: named keys, encrypt, decrypt, rewrap, datakey, key rotation | alpha |
+| Seal and unseal with Shamir secret sharing | alpha |
+| REST and gRPC APIs | alpha |
+| Root token and native service tokens | alpha |
+| CLI: operator and secrets commands | alpha |
+| PostgreSQL backend crate (the server cannot select it yet, see 0.5.0) | partial |
+| `egide-kms` and `egide-pki` crates (error types only) | partial |
 
-- [x] `StorageBackend` trait (async)
-- [x] SQLite backend
-- [x] PostgreSQL backend
-- [x] Encrypted storage at rest (AES-256-GCM)
-
-### Crypto core
-
-- [x] AES-256-GCM encryption and decryption
-- [x] Key derivation (HKDF-SHA256), bound to secret path and version
-- [x] Secure random generation (OS CSPRNG)
-- [x] Memory zeroization for sensitive data
-
-### Secrets engine
-
-- [x] CRUD operations (create, read, update, delete)
-- [x] Hierarchical paths (`/{env}/{app}/{secret}`)
-- [x] Secret versioning
-- [x] Soft delete with recovery
-- [x] LIST operation with prefix filtering
-
-### Seal and unseal
-
-- [x] Master key protection
-- [x] Shamir's Secret Sharing (basic)
-- [x] Auto-unseal in dev mode only, gated behind an explicit environment guard
-
-### REST and gRPC API
-
-- [x] `GET /v1/secrets/{path}` - read secret
-- [x] `PUT /v1/secrets/{path}` - create or update secret
-- [x] `DELETE /v1/secrets/{path}` - delete secret
-- [x] `LIST /v1/secrets/{path}` - list secrets
-- [x] Transit encrypt and decrypt over HTTP
-- [x] gRPC transport alongside REST
-
-### CLI
-
-- [x] `egide secrets get <path>`
-- [x] `egide secrets put <path> --value <value>`
-- [x] `egide secrets delete <path>`
-- [x] `egide secrets list [prefix]`
-- [x] `egide operator init`
-- [x] `egide operator unseal`
-- [x] `egide operator seal`
-
-### Auth (minimal)
-
-- [x] Root token generation at init
-- [x] Native token authentication (required at boot, OIDC optional)
-- [x] Secure token storage (never logged)
+0.1.0 has known critical findings, the most severe being that a remote caller
+can initialize a fresh instance before its operator. Until 0.2.0 ships, follow
+the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
 
 ---
 
-## 0.2.0 - Auth and policies (planned)
+## 0.2.0 - Secure by default (next)
 
-**Goal**: multi-user support with granular access control.
+**Goal**: a default deployment that a remote unauthenticated caller cannot
+claim, poison or deny.
 
-### Token management
+- Publish the fixes merged after 0.1.0: Transit algorithm binding, atomic
+  storage writes, `LIKE` escaping, per-generation HKDF salt (see the
+  [changelog](../../CHANGELOG.md)).
+- Explicit bootstrap credential: initialization no longer belongs to the first
+  caller ([#104](https://github.com/nubster-opensources/egide/issues/104)).
+- Unseal shares can no longer be poisoned by an unauthenticated caller
+  ([#107](https://github.com/nubster-opensources/egide/issues/107)).
+- Encrypted transport and safe listener defaults
+  ([#135](https://github.com/nubster-opensources/egide/issues/135)).
 
-- [ ] Token creation with TTL
-- [ ] Token revocation
-- [ ] Token renewal
-- [ ] Scoped tokens (path restrictions)
-- [ ] Token accessor (non-sensitive reference)
+This release contains source breaks (`TransitError` is `#[non_exhaustive]`), so
+it is a minor release, not a patch.
 
-### Policies
+**Exit criteria**
 
-- [ ] Policy definition in YAML format
-- [ ] Path-based ACL rules with glob patterns
-- [ ] Capabilities: `read`, `write`, `delete`, `list`
-- [ ] Explicit deny support (deny wins over allow)
-- [ ] Policy assignment to tokens
+- An integration test races an unauthorized caller against the legitimate
+  bootstrap and only the legitimate path succeeds, on REST and gRPC.
+- A default deployment does not accept cleartext traffic from another host.
 
-### Auth methods
+## 0.2.1 - Security patch follow-up
 
-- [ ] AppRole (machine to machine)
-- [ ] Userpass (human users)
-- [ ] Password hashing (Argon2id)
+**Goal**: no critical or high severity finding left open on the shipped surface.
 
-### Security hardening
+- Atomic seal transitions and unseal activation, transactional initialization.
+- Integrity of root and service-token records against storage tampering.
+- Bounded authentication work, private data-directory permissions.
+- Secrets kept out of process arguments, logs, errors and swap.
+- Truthful readiness and health status.
 
-- [ ] Rate limiting per token and per IP
-- [ ] Brute-force protection (lockout)
-- [ ] Request size limits
-- [ ] Timeout configuration
+**Exit criteria**: every finding in the milestone is fixed with a regression
+test, or explicitly accepted with a documented rationale.
 
-### Audit
+## 0.2.2 - Correctness and storage parity
 
-- [ ] Audit log backend trait
-- [ ] File audit backend
-- [ ] Log format: JSON (HMAC-signed)
-- [ ] Events: auth, secret access, policy changes
-- [ ] Sensitive data redaction in logs
+**Goal**: identical, tested behaviour on SQLite and PostgreSQL.
 
----
+- `(key, version)` uniqueness and defined version semantics after a delete.
+- Consistent prefix matching and `LIKE` escaping on both backends.
+- Stable client errors for invalid paths, no process aborts on clock skew.
 
-## 0.3.0 - KMS and Transit (planned)
+**Exit criteria**: the storage contract suite passes unchanged on both backends.
 
-**Goal**: encryption as a service for applications.
+## 0.3.0 - Identity and default-deny authorization
 
-> The transit engine already exposes encrypt and decrypt in 0.1.0. This milestone
-> completes the cryptographic operations surface and adds the KMS engine.
+**Goal**: least privilege. Nothing is reachable without an explicit grant.
 
-### KMS engine
+- One model for principals, tokens and accessors, with TTL, renewal and
+  revocation.
+- Root token rotation and recovery ceremonies.
+- Versioned YAML policies, path-scoped, explicit deny, default deny, enforced
+  on REST, gRPC and listings.
+- AppRole for machine-to-machine authentication.
+- Versioned schema migrations from 0.2 to 0.3.
+- Freshness protection against a whole-database rollback.
+- Request size limits, timeouts and rate limits.
+- One error format for every endpoint (RFC 9457 problem details).
 
-- [ ] Key creation (named keys)
-- [ ] Key rotation with versioning
-- [ ] Key types: AES-256, RSA-2048/4096, ECDSA-P256, Ed25519
-- [ ] Key export (optional, configurable)
-- [ ] Key deletion (soft and hard)
+Human authentication is not part of this release: it will be designed
+separately, on top of OIDC.
 
-### Transit engine
+**Exit criteria**: an authorization matrix covering every endpoint and every
+credential type runs in CI on both transports.
 
-- [ ] `POST /v1/transit/sign/{key}` - sign data
-- [ ] `POST /v1/transit/verify/{key}` - verify signature
-- [ ] `POST /v1/transit/hash` - hash data
-- [ ] `POST /v1/transit/hmac/{key}` - HMAC
-- [ ] Batch operations
-- [ ] Convergent encryption option
+## 0.4.0 - Tamper-evident audit and administration
 
----
+**Goal**: prove what happened, without leaking what was protected.
 
-## 0.4.0 - PKI (planned)
+- Security event schema with mandatory redaction.
+- Append-only HMAC chain with offline verification.
+- Failure policy: an operation that cannot be audited is refused.
+- REST, gRPC and CLI administration of tokens, policies and AppRole.
+- A published gRPC client crate for Transit.
 
-**Goal**: internal Certificate Authority.
+**Exit criteria**: an altered or truncated audit log fails offline
+verification, and every security-relevant operation appears in it.
 
-### CA management
+## 0.5.0 - Single-node operational readiness
 
-- [ ] Root CA generation
-- [ ] Intermediate CA support
-- [ ] CA rotation
+**Goal**: a single node that can be installed, upgraded, backed up, restored and
+observed safely.
 
-### Certificate operations
+- PostgreSQL selectable at server startup.
+- Encrypted backup and restore, with disaster-recovery drills.
+- Prometheus metrics and OpenTelemetry traces, with no secret or identifier
+  leakage.
+- Signed and attested container images and binaries, with SBOMs.
+- Fuzzing, fault injection, crash recovery and soak tests.
+- Hardened container and systemd profiles, an operator runbook.
 
-- [ ] Certificate issuance
-- [ ] Certificate revocation
-- [ ] Certificate renewal
+**Exit criteria**: install, upgrade, backup, restore and rollback rejection run
+automatically on every release candidate, against SQLite and PostgreSQL.
 
-### Validation
+## 0.6.0 - Transit and KMS consolidation
 
-- [ ] CRL (Certificate Revocation List)
-- [ ] OCSP responder
+**Goal**: one key lifecycle for every cryptographic operation.
 
-### Templates
+- One key model and policy model shared by Transit and KMS.
+- Asymmetric keys (Ed25519, ECDSA P-256), sign and verify.
+- Hash and HMAC endpoints, batch operations.
+- Typed client crates for the consolidated API.
 
-- [ ] Server, client, and code-signing certificate templates
-- [ ] Custom templates
+Convergent encryption is not committed: it needs its own threat-model decision
+first.
 
----
+**Exit criteria**: standard test vectors pass for every algorithm, and key
+compromise recovery is documented and tested.
 
-## 1.0.0 - Production ready (planned)
+## 1.0.0 - Production-ready single node
 
-**Goal**: stable, production-ready deployment with high availability.
+**Goal**: a release an operator can trust in production, on one node.
 
-> **API stability**: from 1.0.0, the REST API is considered stable. Breaking
-> changes only occur in major versions.
+High availability is deliberately not required for 1.0.
 
-### Storage
+**Exit criteria**
 
-- [ ] Connection pooling
-- [ ] Migrations system
-- [ ] Encrypted backups
+- No open critical or high severity finding.
+- Stable REST and gRPC APIs with a written deprecation policy.
+- Supported upgrade path from every published schema.
+- Published SLOs, load, soak, disk-full and restart tests.
+- Signed artifacts, provenance and SBOM, with documented verification.
+- Independent architecture and cryptography review and penetration test, with
+  remediation published.
 
-### Observability
+From 1.0.0, breaking API changes only happen in major versions.
 
-- [ ] Prometheus metrics endpoint
-- [ ] OpenTelemetry tracing
-- [ ] Detailed health check endpoints
-- [ ] Security event metrics
+## After 1.0
 
-### Performance
+### 1.1.0 - High availability and clustering
 
-- [ ] mTLS on the gRPC API
-- [ ] Connection multiplexing
-- [ ] Encrypted caching layer
+Consensus, membership, encrypted replication, cluster mTLS, failover, and seal
+and key-custody ceremonies across nodes.
 
-### High availability
+### Unscheduled
 
-- [ ] Leader election
-- [ ] Cluster membership
-- [ ] Encrypted state replication
-- [ ] Automatic failover
+These items are not scheduled. Each one needs evidence of demand and its own
+design record and threat model before it gets a release:
 
-### Security (production)
+- PKI: internal certificate authority. A CA is a different security and
+  interoperability surface, and integrating an established CA may serve users
+  better ([#167](https://github.com/nubster-opensources/egide/issues/167)).
+- Dynamic secrets (database credential rotation).
+- OIDC and LDAP authentication for human users.
+- HSM and cloud KMS as seal providers.
+- Multi-tenant namespaces.
+- Web administration UI.
 
-- [ ] mTLS for cluster communication
-- [ ] Auto-seal with cloud KMS backends
-- [ ] Security hardening guide
-- [ ] Penetration testing checklist
-- [ ] Compliance documentation
+## How to influence the roadmap
 
----
-
-## Future considerations
-
-Items not yet scheduled, to be evaluated based on community feedback:
-
-- Dynamic secrets (database credential rotation)
-- Cloud KMS integration as a backend seal provider
-- LDAP and OIDC authentication methods
-- Multi-tenant namespaces
-- Cross-datacenter replication
-- HSM support
-- Web administration UI
+- Ask for a feature or argue a priority in an issue.
+- Pick an issue from a milestone: the ones labelled `good first issue` are a
+  good start. Read [CONTRIBUTING.md](../../CONTRIBUTING.md) first.
+- Report vulnerabilities privately, following [SECURITY.md](../../SECURITY.md).
 
 ---
 
@@ -257,10 +266,11 @@ Examples:
 /staging/api-gateway/payment-key
 ```
 
-## Reference: policy format (planned for 0.2.0)
+## Reference: policy format (planned for 0.3.0)
 
 Policies are defined in YAML for simplicity and tooling compatibility. This
-format is a design preview: the policy engine ships in 0.2.0.
+format is a design preview: the policy engine ships in 0.3.0 and the final
+format may change.
 
 ```yaml
 # policy-name.yaml
