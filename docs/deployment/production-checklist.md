@@ -9,7 +9,7 @@ Use this checklist before deploying Egide to production.
 - [ ] **Dev mode is refused by design**: release builds, including this Docker image, refuse dev mode categorically. As defense in depth, ensure `EGIDE_UNSAFE_DEV_MODE` is not set and set `EGIDE_ENV=production`
 - [ ] **Initialize before exposing the instance** : initialization is unauthenticated, so keep a fresh instance reachable from the local host only until it is initialized and unsealed (see the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary))
 - [ ] **Limit root token exposure** : provision service tokens for consuming applications and keep the root token for administrative operations only (there is no root token revocation endpoint today)
-- [ ] **Enable authentication** : root token and native service tokens are implemented today; AppRole is planned for 0.2.0
+- [ ] **Enable authentication** : root token and native service tokens are implemented today; AppRole is planned for 0.3.0
 
 ### Encryption & TLS
 
@@ -92,7 +92,7 @@ TLS is not implemented by Egide itself; terminate it at a reverse proxy in front
 - [ ] **Data classification** : Identify sensitive data
 - [ ] **Encryption at rest** : All data encrypted (AES-256-GCM, implemented today)
 - [ ] **Encryption in transit** : TLS at the reverse proxy (Egide does not terminate TLS itself)
-- [ ] **Access logging** : `tracing` request logs shipped to your log aggregation system; a tamper-evident audit trail is planned for 0.2.0, not implemented yet
+- [ ] **Access logging** : `tracing` request logs shipped to your log aggregation system; a tamper-evident audit trail is planned for 0.4.0, not implemented yet
 - [ ] **Data retention** : Policies defined and enforced
 
 ### Security Controls

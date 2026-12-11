@@ -170,7 +170,7 @@ deploy:
 
 ### Audit Logging
 
-> **Status: planned for 0.2.0, not implemented yet.** An append-only, HMAC-signed audit log is on the roadmap. Today, `tracing` request logs (see [Logging](#logging) above) are the only operational log output; they are not a tamper-evident audit trail.
+> **Status: planned for 0.4.0, not implemented yet.** An append-only, HMAC-signed audit log is on the roadmap. Today, `tracing` request logs (see [Logging](#logging) above) are the only operational log output; they are not a tamper-evident audit trail.
 
 ### Security Features
 

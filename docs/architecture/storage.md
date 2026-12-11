@@ -92,7 +92,7 @@ CREATE TABLE IF NOT EXISTS "<tenant_schema>".kv_history (
 );
 ```
 
-There is no audit log table; a tamper-evident audit log is planned for 0.2.0, not implemented yet.
+There is no audit log table; a tamper-evident audit log is planned for 0.4.0, not implemented yet.
 
 ### Configuration
 

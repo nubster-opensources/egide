@@ -13,25 +13,27 @@ Egide is sponsored by [Nubster](https://nubster.com).
 
 ## Status
 
-Alpha. The workspace is at `0.1.0`. The table below distinguishes what is implemented today from what is planned. See the [roadmap](docs/explanation/roadmap.md) for the detailed plan.
+Alpha. The workspace is at `0.1.0`, which has known critical security findings: read the [known limitations](SECURITY.md#known-limitations) before deploying it anywhere. The next release, `0.2.0`, makes the defaults safe. See the [roadmap](docs/explanation/roadmap.md) for the full plan and the meaning of each status.
 
 | Capability | Status |
 | --- | --- |
-| Crypto core (AES-256-GCM, HKDF, CSPRNG, zeroization) | 0.1.0 |
-| Encrypted SQLite storage at rest | 0.1.0 |
-| Secrets engine (versioned key/value, hierarchical paths, soft delete) | 0.1.0 |
-| Transit engine (encrypt, decrypt, rewrap, datakey, key rotation) over the API | 0.1.0 |
-| Seal/unseal with Shamir secret sharing | 0.1.0 |
-| REST API and gRPC API | 0.1.0 |
-| Native service tokens | 0.1.0 |
-| PostgreSQL backend | 0.1.0 |
-| CLI tool (operator and secrets commands) | 0.1.0 |
-| AppRole auth | planned 0.2.0 |
-| Append-only HMAC-signed audit log | planned 0.2.0 |
-| KMS engine (named keys, sign, verify, asymmetric keys) | planned 0.3.0 |
-| Transit sign, verify, hash and HMAC endpoints | planned 0.3.0 |
-| PKI engine (internal root and intermediate CA, issuance, revocation) | planned 0.4.0 |
-| Observability and high availability | planned 1.0.0 |
+| Crypto core (AES-256-GCM, HKDF, CSPRNG, zeroization) | alpha (0.1.0) |
+| Encrypted SQLite storage at rest | alpha (0.1.0) |
+| Secrets engine (versioned key/value, hierarchical paths, soft delete) | alpha (0.1.0) |
+| Transit engine (named keys, encrypt, decrypt, rewrap, datakey, key rotation) over the API | alpha (0.1.0) |
+| Seal/unseal with Shamir secret sharing | alpha (0.1.0) |
+| REST API and gRPC API | alpha (0.1.0) |
+| Root token and native service tokens | alpha (0.1.0) |
+| CLI tool (operator and secrets commands) | alpha (0.1.0) |
+| Safe bootstrap, transport and listener defaults | planned 0.2.0 |
+| PostgreSQL backend (crate exists, not selectable by the server) | partial, planned 0.5.0 |
+| Path-based policies, token TTL and revocation, AppRole auth | planned 0.3.0 |
+| Append-only HMAC-signed audit log | planned 0.4.0 |
+| Backup and restore, metrics and traces, signed artifacts | planned 0.5.0 |
+| KMS engine and Transit sign, verify, hash and HMAC | planned 0.6.0 |
+| Production-ready single node | planned 1.0.0 |
+| High availability | planned 1.1.0 |
+| PKI engine (internal certificate authority) | unscheduled |
 
 The `egide-kms` and `egide-pki` crates exist in the workspace as placeholders (error types only); their engines are not implemented yet.
 
@@ -105,7 +107,7 @@ Service tokens can read and write secrets but cannot manage other tokens or perf
 - **One server, one sealed store.** Secrets and Transit share a single sealed store and one auth model today. KMS and PKI are planned on the same foundation, instead of four disjoint tools.
 - **Keys never leave the server.** Applications call Transit to encrypt and decrypt. The key material stays inside Egide, sealed at rest. Sign and verify operations are planned with the KMS engine.
 - **Sealed by default.** The master key is split with Shamir secret sharing. A fresh or restarted server is sealed and serves nothing until a quorum of operators unseals it.
-- **Self-hostable.** Run it on your own infrastructure. An append-only, signed audit log is planned for 0.2.0.
+- **Self-hostable.** Run it on your own infrastructure. An append-only, signed audit log is planned for 0.4.0.
 - **No lock-in.** Plain REST and gRPC APIs, hierarchical paths. TLS is terminated at your reverse proxy today (server-side TLS is planned), and YAML policies are planned. Nothing proprietary to adopt on the client side.
 
 ## What Egide is not
@@ -121,12 +123,12 @@ Service tokens can read and write secrets but cannot manage other tokens or perf
 | `egide-crypto` | Cryptographic primitives: AES-256-GCM, HKDF-SHA256, OS CSPRNG, memory zeroization |
 | `egide-seal` | Master key protection, Shamir secret sharing, seal and unseal |
 | `egide-secrets` | Key/value secrets engine: versioning, hierarchical paths, soft delete |
-| `egide-kms` | Placeholder for the KMS engine (planned 0.3.0): named keys, sign, verify |
+| `egide-kms` | Placeholder for the KMS engine (planned 0.6.0): named keys, sign, verify |
 | `egide-transit` | Transit engine: encryption as a service, rewrap, datakey generation |
-| `egide-pki` | Placeholder for the PKI engine (planned 0.4.0): internal certificate authority |
+| `egide-pki` | Placeholder for the PKI engine (unscheduled): internal certificate authority |
 | `egide-storage` | Storage backend abstraction (async trait) |
 | `egide-storage-sqlite` | SQLite storage backend |
-| `egide-storage-postgres` | PostgreSQL storage backend |
+| `egide-storage-postgres` | PostgreSQL storage backend (not selectable by the server yet) |
 | `egide-auth` | Authentication framework (root and service tokens; policies planned) |
 | `egide-api` | REST and gRPC API layer |
 | `egide-server` | Server daemon: configuration, wiring, bootstrap |

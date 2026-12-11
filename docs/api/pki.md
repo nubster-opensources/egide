@@ -1,6 +1,6 @@
 # PKI API
 
-> **Status: planned for 0.4.0, not implemented yet.** This page describes the target design. The `egide-pki` crate currently ships as a placeholder and no `/v1/pki/*` endpoint is served.
+> **Status: planned but unscheduled, not implemented yet.** This page describes the target design. The `egide-pki` crate currently ships as a placeholder and no `/v1/pki/*` endpoint is served.
 
 The PKI API will provide endpoints for certificate management.
 

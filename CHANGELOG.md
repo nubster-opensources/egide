@@ -25,6 +25,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   must not be reachable from another host before it is initialized. The
   security model documents this bootstrap trust boundary, and `SECURITY.md`
   lists the controls that are not implemented yet instead of recommending them.
+- Roadmap reordered around a security-first sequence: 0.2.x fixes the shipped
+  surface, then authorization (0.3.0), audit (0.4.0), single-node operations
+  (0.5.0) and Transit and KMS consolidation (0.6.0) before a single-node 1.0.0.
+  High availability moves after 1.0, and PKI is unscheduled until demand is
+  proven. Feature statuses now distinguish alpha, partial, planned and
+  unscheduled, and the PostgreSQL backend is no longer listed as shipped: the
+  server cannot select it yet.
 - Prefer dependency versions compatible with the declared Rust 1.94 MSRV during Cargo updates.
 - Transit: `create_key` refuses `chacha20-poly1305` at creation time. That
   type was accepted since 0.1.0 but never actually implemented: keys created

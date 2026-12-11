@@ -9,7 +9,7 @@ Egide is designed with defense-in-depth principles:
 1. **Encryption at rest**: All data is encrypted before storage (implemented)
 2. **Encryption in transit**: TLS terminated at a reverse proxy in front of Egide; server-side TLS is planned, not implemented yet
 3. **Access control**: bearer-token authentication with root-only gating for administrative operations (implemented); path-based policies are planned
-4. **Audit logging**: planned for 0.2.0, not implemented yet
+4. **Audit logging**: planned for 0.4.0, not implemented yet
 5. **Seal/Unseal**: Master key protection (implemented)
 
 ## Threat Model
@@ -22,7 +22,7 @@ Egide is designed with defense-in-depth principles:
 | Data theft at rest | AES-256-GCM encryption |
 | Data theft in transit | TLS at the reverse proxy (server-side TLS planned) |
 | Privilege escalation | Root/non-root separation today; least privilege policies planned |
-| Insider threats | Separation of duties on unseal shares; audit logging planned for 0.2.0 |
+| Insider threats | Separation of duties on unseal shares; audit logging planned for 0.4.0 |
 | Key compromise | Key rotation, versioning |
 
 ### Out of Scope
@@ -78,7 +78,7 @@ Example (5 shares, 3 threshold):
 |---------|-----------|
 | Data encryption | AES-256-GCM (the only algorithm Transit implements) |
 | Datakey wrapping | AES-256-GCM (under the transit key) |
-| Signatures | Planned with the KMS engine (0.3.0): Ed25519, ECDSA, RSA-PSS |
+| Signatures | Planned with the KMS engine (0.6.0): Ed25519, ECDSA, RSA-PSS |
 | Key derivation | HKDF-SHA256 |
 | Token hashing | Argon2id (root token hash at rest) |
 | Random generation | OS CSPRNG |
@@ -155,7 +155,7 @@ Today, authorization is a binary root/non-root distinction: administrative opera
 
 ### AppRole Security
 
-> **Status: planned for 0.2.0, not implemented yet.** Role ID / Secret ID credentials, TTL and use limits, and CIDR binding describe the target design.
+> **Status: planned for 0.3.0, not implemented yet.** Role ID / Secret ID credentials, TTL and use limits, and CIDR binding describe the target design.
 
 ### mTLS Security
 
@@ -163,7 +163,7 @@ Today, authorization is a binary root/non-root distinction: administrative opera
 
 ## Audit Logging
 
-> **Status: planned for 0.2.0, not implemented yet.** An append-only, HMAC-signed audit log recording every request (timestamp, identity, path, method, status, with sensitive data redacted) is on the roadmap. Today, `tracing` request logs on stderr are the only operational log output; they are not tamper-evident.
+> **Status: planned for 0.4.0, not implemented yet.** An append-only, HMAC-signed audit log recording every request (timestamp, identity, path, method, status, with sensitive data redacted) is on the roadmap. Today, `tracing` request logs on stderr are the only operational log output; they are not tamper-evident.
 
 ## Network Security
 

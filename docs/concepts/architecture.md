@@ -4,7 +4,7 @@ This document describes the high-level architecture of Egide.
 
 ## Overview
 
-Egide is built as a modular system with four core engines, each handling a specific aspect of secrets and key management. Two of the four engines (Secrets, Transit) are implemented today; KMS (planned 0.3.0) and PKI (planned 0.4.0) exist as placeholder crates. The diagram shows the target architecture:
+Egide is built as a modular system with four core engines, each handling a specific aspect of secrets and key management. Two of the four engines (Secrets, Transit) are implemented today; KMS (planned 0.6.0) and PKI (unscheduled) exist as placeholder crates. The diagram shows the target architecture:
 
 ```text
                     ┌─────────────────────────┐
@@ -50,15 +50,15 @@ Egide is built as a modular system with four core engines, each handling a speci
 |--------|--------|---------|
 | **Secrets Engine** | Implemented | Key/Value store for sensitive data with versioning |
 | **Transit Engine** | Implemented | Encryption as a Service |
-| **KMS Engine** | Planned 0.3.0 | Cryptographic key lifecycle management |
-| **PKI Engine** | Planned 0.4.0 | Certificate Authority and certificate management |
+| **KMS Engine** | Planned 0.6.0 | Cryptographic key lifecycle management |
+| **PKI Engine** | Unscheduled | Certificate Authority and certificate management |
 
 ### Supporting Components
 
 | Component | Status | Purpose |
 |-----------|--------|---------|
-| **Auth** | Implemented (root token + service tokens; AppRole planned 0.2.0, OIDC/mTLS planned) | Authentication |
-| **Audit Log** | Planned 0.2.0 | Immutable audit trail of all operations |
+| **Auth** | Implemented (root token + service tokens; AppRole planned 0.3.0, OIDC/mTLS planned) | Authentication |
+| **Audit Log** | Planned 0.4.0 | Immutable audit trail of all operations |
 | **Policy Engine** | Planned | Path-based access control (authorization today is root/non-root) |
 | **Crypto Core** | Implemented | Low-level cryptographic primitives |
 
@@ -101,7 +101,7 @@ Data in Egide is protected by multiple encryption layers:
 
 ### Authentication Flow
 
-Today the flow is direct bearer-token validation: the client presents the root token or a service token on every request, Egide validates it against its stored hashes, and root-only operations additionally check the root context. The login-exchange flow below (credentials in, short-lived token out, policies attached) describes the target model once AppRole (planned 0.2.0) and the policy engine (planned) ship:
+Today the flow is direct bearer-token validation: the client presents the root token or a service token on every request, Egide validates it against its stored hashes, and root-only operations additionally check the root context. The login-exchange flow below (credentials in, short-lived token out, policies attached) describes the target model once AppRole (planned 0.3.0) and the policy engine (planned) ship:
 
 ```text
 Client                    Egide                    Backend

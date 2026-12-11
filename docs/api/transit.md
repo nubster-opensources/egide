@@ -240,7 +240,7 @@ curl -X POST \
 > - Batch operations (`/v1/transit/encrypt/:key_name/batch` and equivalents): each call handles one value
 > - Key-derivation `context` (convergent or per-tenant derived keys): use a separate named key per tenant instead
 > - Datakey options (`type`, `bits`, `wrapped_only`): the datakey endpoint always returns a 256-bit key with both `plaintext` and `ciphertext`
-> - Sign, verify, hash and HMAC endpoints: planned for 0.3.0
+> - Sign, verify, hash and HMAC endpoints: planned for 0.6.0
 
 ## Errors
 

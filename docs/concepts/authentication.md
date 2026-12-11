@@ -8,7 +8,7 @@ Egide authenticates every API call with a bearer token: `Authorization: Bearer <
 |--------|--------|----------|
 | **Root token** | Implemented | Administrative operations (init, seal, unseal, transit key management, service token management) |
 | **Service tokens** | Implemented | Machine-to-machine authentication for applications |
-| **AppRole** | Planned for 0.2.0, not implemented | Machine-to-machine, credential-based login |
+| **AppRole** | Planned for 0.3.0, not implemented | Machine-to-machine, credential-based login |
 | **OIDC** | Planned, not implemented | Human users, SSO integration |
 | **mTLS** | Planned, not implemented | Certificate-based, zero-trust |
 
@@ -70,7 +70,7 @@ Service tokens can read and write secrets and use existing Transit keys, but can
 
 ## AppRole, OIDC and mTLS
 
-> **Status: planned, not implemented yet.** AppRole is tracked for 0.2.0 (see the [roadmap](../explanation/roadmap.md)); OIDC and mTLS have no committed target version. Today, root token and service tokens (above) are the only authentication methods.
+> **Status: planned, not implemented yet.** AppRole is tracked for 0.3.0 (see the [roadmap](../explanation/roadmap.md)); OIDC and mTLS have no committed target version. Today, root token and service tokens (above) are the only authentication methods.
 
 ## Policies
 
