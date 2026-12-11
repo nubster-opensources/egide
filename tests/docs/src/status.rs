@@ -48,10 +48,57 @@ struct RawCapability {
     version: Option<String>,
 }
 
+impl RawCapability {
+    fn into_capability(self) -> Result<Capability, DocsError> {
+        let status = match self.status.as_str() {
+            "alpha" => Status::Alpha,
+            "partial" => Status::Partial,
+            "planned" => Status::Planned,
+            "unscheduled" => Status::Unscheduled,
+            other => {
+                return Err(DocsError::InvalidStatusFile(format!(
+                    "unknown status `{other}` for {}",
+                    self.name
+                )))
+            },
+        };
+        let needs_version = matches!(status, Status::Alpha | Status::Planned);
+        if needs_version && self.version.is_none() {
+            return Err(DocsError::InvalidStatusFile(format!(
+                "{} is {} and needs a version",
+                self.name, self.status
+            )));
+        }
+        if status == Status::Unscheduled && self.version.is_some() {
+            return Err(DocsError::InvalidStatusFile(format!(
+                "{} is unscheduled and must not have a version",
+                self.name
+            )));
+        }
+        Ok(Capability {
+            name: self.name,
+            status,
+            version: self.version,
+        })
+    }
+}
+
 impl StatusFile {
     /// Parses and validates the content of `docs/status.toml`.
     pub fn parse(text: &str) -> Result<Self, DocsError> {
-        todo!("{text}")
+        let raw: RawFile = toml::from_str(text)
+            .map_err(|error| DocsError::InvalidStatusFile(error.to_string()))?;
+        let mut capabilities: Vec<Capability> = Vec::with_capacity(raw.capability.len());
+        for entry in raw.capability {
+            if capabilities.iter().any(|known| known.name == entry.name) {
+                return Err(DocsError::InvalidStatusFile(format!(
+                    "duplicate capability name: {}",
+                    entry.name
+                )));
+            }
+            capabilities.push(entry.into_capability()?);
+        }
+        Ok(Self { capabilities })
     }
 }
 
@@ -59,7 +106,15 @@ impl Capability {
     /// Renders the status as it must appear in the README table cell.
     #[must_use]
     pub fn status_cell(&self) -> String {
-        todo!()
+        match (self.status, self.version.as_deref()) {
+            (Status::Alpha, Some(version)) => format!("alpha ({version})"),
+            (Status::Planned, Some(version)) => format!("planned {version}"),
+            (Status::Partial, Some(version)) => format!("partial, planned {version}"),
+            (Status::Alpha, None) => "alpha".to_owned(),
+            (Status::Planned, None) => "planned".to_owned(),
+            (Status::Partial, None) => "partial".to_owned(),
+            (Status::Unscheduled, _) => "unscheduled".to_owned(),
+        }
     }
 }
 
@@ -101,7 +156,7 @@ status = "unscheduled"
 
     #[test]
     fn parses_every_status_in_order() {
-        let file = StatusFile::parse(VALID).unwrap();
+        let file = StatusFile::parse(VALID).expect("valid fixture");
         let cells: Vec<String> = file
             .capabilities
             .iter()

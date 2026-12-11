@@ -5,7 +5,29 @@ use crate::error::DocsError;
 /// Returns the body rows of the first table after the line starting with
 /// `anchor`, as trimmed cells. The header and separator rows are skipped.
 pub fn table_after(markdown: &str, anchor: &str) -> Result<Vec<Vec<String>>, DocsError> {
-    todo!("{markdown} {anchor}")
+    let mut lines = markdown.lines().map(str::trim);
+    if !lines.any(|line| line.starts_with(anchor)) {
+        return Err(DocsError::TableNotFound(format!("anchor `{anchor}`")));
+    }
+    let table: Vec<&str> = lines
+        .skip_while(|line| line.is_empty())
+        .take_while(|line| line.starts_with('|'))
+        .collect();
+    if table.len() < 2 {
+        return Err(DocsError::TableNotFound(format!(
+            "no table after anchor `{anchor}`"
+        )));
+    }
+    Ok(table.into_iter().skip(2).map(split_cells).collect())
+}
+
+fn split_cells(line: &str) -> Vec<String> {
+    let inner = line.strip_prefix('|').unwrap_or(line);
+    let inner = inner.strip_suffix('|').unwrap_or(inner);
+    inner
+        .split('|')
+        .map(|cell| cell.trim().to_owned())
+        .collect()
 }
 
 #[cfg(test)]
@@ -18,7 +40,7 @@ mod tests {
 
     #[test]
     fn returns_body_rows_as_trimmed_cells() {
-        let rows = table_after(DOCUMENT, "Alpha. The workspace is at").unwrap();
+        let rows = table_after(DOCUMENT, "Alpha. The workspace is at").expect("valid fixture");
         assert_eq!(
             rows,
             [["One", "alpha (0.1.0)"], ["Two words", "planned 0.2.0"]]

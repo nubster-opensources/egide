@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `LIKE` pattern from caller-supplied text must route it through these and
   state `ESCAPE '\'` in the query. SQLite defines no default escape character,
   so the clause is mandatory rather than decorative.
+- Documentation: a consistency check (`egide-docs-tests`) fails the build when
+  the README capability table, the announced version, relative Markdown links
+  or design-page banners drift from their sources. Capability statuses now live
+  in `docs/status.toml`.
 
 ### Changed
 - Documentation and the bundled Compose files publish the REST port on the

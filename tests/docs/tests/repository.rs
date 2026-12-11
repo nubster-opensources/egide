@@ -27,12 +27,13 @@ fn repository_root() -> PathBuf {
 
 fn read(relative: &str) -> String {
     let path = repository_root().join(relative);
-    fs::read_to_string(&path).unwrap_or_else(|error| panic!("cannot read {path:?}: {error}"))
+    fs::read_to_string(&path)
+        .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()))
 }
 
 fn markdown_files(directory: &Path, found: &mut Vec<PathBuf>) {
     let mut entries: Vec<PathBuf> = fs::read_dir(directory)
-        .unwrap_or_else(|error| panic!("cannot list {directory:?}: {error}"))
+        .unwrap_or_else(|error| panic!("cannot list {}: {error}", directory.display()))
         .map(|entry| entry.expect("directory entry").path())
         .collect();
     entries.sort();
@@ -46,7 +47,10 @@ fn markdown_files(directory: &Path, found: &mut Vec<PathBuf>) {
             if !IGNORED_DIRECTORIES.contains(&name.as_str()) {
                 markdown_files(&path, found);
             }
-        } else if name.ends_with(".md") {
+        } else if path
+            .extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("md"))
+        {
             found.push(path);
         }
     }

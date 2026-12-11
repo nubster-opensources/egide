@@ -10,7 +10,11 @@ pub const BANNER: &str = "**Design proposal, not implemented.**";
 /// index page is exempt) is the caller's job.
 #[must_use]
 pub fn pages_missing_banner(design_pages: &[(PathBuf, String)]) -> Vec<PathBuf> {
-    todo!("{design_pages:?}")
+    design_pages
+        .iter()
+        .filter(|(_, content)| !content.contains(BANNER))
+        .map(|(path, _)| path.clone())
+        .collect()
 }
 
 #[cfg(test)]
@@ -23,7 +27,7 @@ mod tests {
             PathBuf::from("docs/design/a.md"),
             format!("# A\n\n> {BANNER} It may change.\n"),
         )];
-        assert!(pages_missing_banner(&pages).is_empty());
+        assert_eq!(pages_missing_banner(&pages), Vec::<PathBuf>::new());
     }
 
     #[test]

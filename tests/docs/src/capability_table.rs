@@ -26,15 +26,80 @@ pub enum Divergence {
 
 impl fmt::Display for Divergence {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let _ = formatter;
-        todo!()
+        match self {
+            Self::Missing(name) => write!(
+                formatter,
+                "`{name}` is in docs/status.toml but has no README row"
+            ),
+            Self::Unexpected(name) => write!(
+                formatter,
+                "`{name}` is a README row but is not in docs/status.toml"
+            ),
+            Self::WrongStatus {
+                name,
+                expected,
+                found,
+            } => write!(
+                formatter,
+                "`{name}`: docs/status.toml expects `{expected}`, README has `{found}`"
+            ),
+        }
     }
 }
 
 /// Compares the expected capabilities with the README rows (name, status).
 #[must_use]
 pub fn capability_divergences(expected: &[Capability], rows: &[Vec<String>]) -> Vec<Divergence> {
-    todo!("{expected:?} {rows:?}")
+    let found: Vec<(&str, &str)> = rows
+        .iter()
+        .map(|row| {
+            let cell = |index: usize| row.get(index).map_or("", String::as_str);
+            (cell(0), cell(1))
+        })
+        .collect();
+    let mut divergences = Vec::new();
+
+    for capability in expected {
+        match found.iter().find(|(name, _)| *name == capability.name) {
+            None => divergences.push(Divergence::Missing(capability.name.clone())),
+            Some((_, cell)) if *cell != capability.status_cell() => {
+                divergences.push(Divergence::WrongStatus {
+                    name: capability.name.clone(),
+                    expected: capability.status_cell(),
+                    found: (*cell).to_owned(),
+                });
+            },
+            Some(_) => {},
+        }
+    }
+    for (name, _) in &found {
+        if !expected.iter().any(|capability| capability.name == *name) {
+            divergences.push(Divergence::Unexpected((*name).to_owned()));
+        }
+    }
+
+    // Order is only compared over the rows both sides know, so that a missing
+    // or unexpected row is not also reported as an order problem.
+    let expected_order = expected
+        .iter()
+        .map(|capability| capability.name.as_str())
+        .filter(|name| found.iter().any(|(row_name, _)| row_name == name));
+    let found_order = found
+        .iter()
+        .map(|(name, _)| *name)
+        .filter(|name| expected.iter().any(|capability| capability.name == *name));
+    if let Some((position, (wanted, actual))) = expected_order
+        .zip(found_order)
+        .enumerate()
+        .find(|(_, (wanted, actual))| wanted != actual)
+    {
+        divergences.push(Divergence::WrongStatus {
+            name: format!("row order at position {}", position + 1),
+            expected: wanted.to_owned(),
+            found: actual.to_owned(),
+        });
+    }
+    divergences
 }
 
 #[cfg(test)]
@@ -64,7 +129,7 @@ mod tests {
     #[test]
     fn matching_table_has_no_divergence() {
         let rows = [row("One", "alpha (0.1.0)"), row("Two", "planned 0.4.0")];
-        assert!(capability_divergences(&expected(), &rows).is_empty());
+        assert_eq!(capability_divergences(&expected(), &rows), Vec::new());
     }
 
     #[test]
