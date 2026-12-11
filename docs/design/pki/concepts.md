@@ -1,5 +1,7 @@
 # PKI Engine
 
+> **Design proposal, not implemented.** This page describes a target design kept for discussion. Nothing on it is served by Egide today, and the design may change before it ships. See the [roadmap](../../explanation/roadmap.md) for its status.
+
 > **Status: planned but unscheduled, not implemented yet.** This page describes the target design. The `egide-pki` crate currently ships as a placeholder and no `/v1/pki/*` endpoint is served.
 
 The PKI (Public Key Infrastructure) Engine will provide an internal Certificate Authority for managing TLS/mTLS certificates.
@@ -227,9 +229,9 @@ interval = "24h"
 
 ## API Reference
 
-See [PKI API](../api/pki.md) for the complete API reference.
+See [PKI API](api.md) for the complete API reference.
 
 ## Next Steps
 
-- [Transit Engine](transit-engine.md): Encryption as a Service
-- [Security Model](../security/model.md): Security architecture
+- [Transit Engine](../../concepts/transit-engine.md): Encryption as a Service
+- [Security Model](../../security/model.md): Security architecture

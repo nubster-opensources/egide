@@ -1,5 +1,7 @@
 # PKI Engine Architecture
 
+> **Design proposal, not implemented.** This page describes a target design kept for discussion. Nothing on it is served by Egide today, and the design may change before it ships. See the [roadmap](../../explanation/roadmap.md) for its status.
+
 > **Status: planned but unscheduled, not implemented yet.** This page describes the target design. The `egide-pki` crate currently ships as a placeholder and no `/v1/pki/*` endpoint is served.
 
 The PKI (Public Key Infrastructure) Engine will provide an internal Certificate Authority for managing TLS/mTLS certificates.
@@ -313,6 +315,6 @@ CREATE INDEX idx_pki_certs_revoked ON pki_certificates(revoked_at) WHERE revoked
 
 ## Next Steps
 
-- [Transit Engine Architecture](./transit-engine.md)
-- [Storage Architecture](./storage.md)
-- [API Reference: PKI](../api/pki.md)
+- [Transit Engine Architecture](../../architecture/transit-engine.md)
+- [Storage Architecture](../../architecture/storage.md)
+- [API Reference: PKI](api.md)

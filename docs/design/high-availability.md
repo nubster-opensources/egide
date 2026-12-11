@@ -1,5 +1,7 @@
 # High Availability
 
+> **Design proposal, not implemented.** This page describes a target design kept for discussion. Nothing on it is served by Egide today, and the design may change before it ships. See the [roadmap](../explanation/roadmap.md) for its status.
+
 This guide covers deploying Egide in a highly available configuration.
 
 > **Status: planned, not implemented yet.** Multi-instance HA needs a storage backend shared across instances. `egide-server` always uses its bundled SQLite backend today (one file per node); the `egide-storage-postgres` crate exists in the workspace but is not wired into the server's startup yet (no flag or environment variable selects it). This page describes the target architecture. See [Configuration](../getting-started/configuration.md#storage-backend).
@@ -78,7 +80,7 @@ EGIDE_GRPC_BIND=0.0.0.0:8201
 RUST_LOG=info
 ```
 
-TLS is terminated at the load balancer, not by Egide (see [Production Deployment](production.md#tls)). PostgreSQL connection settings (`host`, `port`, `database`, credentials) have no environment variable today, since the backend is not yet selectable at runtime.
+TLS is terminated at the load balancer, not by Egide (see [Production Deployment](../guides/production.md#tls)). PostgreSQL connection settings (`host`, `port`, `database`, credentials) have no environment variable today, since the backend is not yet selectable at runtime.
 
 ## Load Balancer
 
@@ -293,5 +295,5 @@ fi
 
 ## Next Steps
 
-- [Backup & Recovery](backup.md): Backup strategies
-- [Production Deployment](production.md): Production best practices
+- [Backup & Recovery](../guides/backup.md): Backup strategies
+- [Production Deployment](../guides/production.md): Production best practices

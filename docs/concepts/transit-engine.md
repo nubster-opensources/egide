@@ -42,7 +42,7 @@ With Transit Engine, your applications:
 
 ### Named Keys
 
-Transit manages its own named encryption keys directly (there is no dependency on the KMS engine, which is a separate, not-yet-implemented engine; see [KMS Engine](kms-engine.md)). Create a key through the REST API (root token required):
+Transit manages its own named encryption keys directly (there is no dependency on the KMS engine, which is a separate, not-yet-implemented engine; see [KMS Engine](../design/kms/concepts.md)). Create a key through the REST API (root token required):
 
 ```bash
 curl -s -X POST http://localhost:8200/v1/transit/keys \

@@ -358,4 +358,4 @@ let session = egide.transit.decrypt("session-key", &token)?;
 
 - [Storage Architecture](./storage.md)
 - [API Reference: Transit](../api/transit.md)
-- [KMS Engine Architecture](./kms-engine.md)
+- [KMS Engine Architecture](../design/kms/architecture.md) (design proposal, not implemented)

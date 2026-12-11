@@ -150,11 +150,11 @@ Breaking changes will increment the major version.
 
 ### KMS
 
-> **Status: planned for 0.6.0, not implemented yet.** No `/v1/kms/*` endpoint is served today. See [KMS API](kms.md) for the target design.
+> **Status: planned for 0.6.0, not implemented yet.** No `/v1/kms/*` endpoint is served today. See [KMS API](../design/kms/api.md) for the target design.
 
 ### PKI
 
-> **Status: planned but unscheduled, not implemented yet.** No `/v1/pki/*` endpoint is served today. See [PKI API](pki.md) for the target design.
+> **Status: planned but unscheduled, not implemented yet.** No `/v1/pki/*` endpoint is served today. See [PKI API](../design/pki/api.md) for the target design.
 
 ## SDKs
 

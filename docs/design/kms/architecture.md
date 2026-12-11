@@ -1,5 +1,7 @@
 # KMS Engine Architecture
 
+> **Design proposal, not implemented.** This page describes a target design kept for discussion. Nothing on it is served by Egide today, and the design may change before it ships. See the [roadmap](../../explanation/roadmap.md) for its status.
+
 > **Status: planned for 0.6.0, not implemented yet.** This page describes the target design. The `egide-kms` crate currently ships as a placeholder and no `/v1/kms/*` endpoint is served.
 
 The KMS (Key Management Service) Engine will manage cryptographic keys and perform encryption operations.
@@ -150,7 +152,7 @@ Input:                         Output:
 The key name is not part of the ciphertext (it is bound in as associated
 data, not encoded), and the algorithm segment only appears for a key type
 other than AES-256-GCM, the only one this build implements: see
-[Transit Engine: Ciphertext Format](transit-engine.md#ciphertext-format).
+[Transit Engine: Ciphertext Format](../../architecture/transit-engine.md#ciphertext-format).
 
 ### Decrypt
 
@@ -307,6 +309,6 @@ POST /v1/kms/batch
 
 ## Next Steps
 
-- [PKI Engine Architecture](./pki-engine.md)
-- [Transit Engine Architecture](./transit-engine.md)
-- [API Reference: KMS](../api/kms.md)
+- [PKI Engine Architecture](../pki/architecture.md)
+- [Transit Engine Architecture](../../architecture/transit-engine.md)
+- [API Reference: KMS](api.md)

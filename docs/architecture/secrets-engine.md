@@ -249,6 +249,6 @@ CREATE INDEX idx_versions_secret ON secret_versions(secret_id, version);
 
 ## Next Steps
 
-- [KMS Engine Architecture](./kms-engine.md)
-- [PKI Engine Architecture](./pki-engine.md)
+- [KMS Engine Architecture](../design/kms/architecture.md) (design proposal, not implemented)
+- [PKI Engine Architecture](../design/pki/architecture.md) (design proposal, not implemented)
 - [API Reference: Secrets](../api/secrets.md)

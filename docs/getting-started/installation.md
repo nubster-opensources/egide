@@ -51,31 +51,14 @@ Then run:
 docker compose up -d
 ```
 
-## Binary Installation
-
-### Download
-
-Download the latest release from [GitHub Releases](https://github.com/nubster-opensources/egide/releases):
-
-```bash
-# Linux (AMD64)
-curl -LO https://github.com/nubster-opensources/egide/releases/latest/download/egide-linux-amd64.tar.gz
-tar xzf egide-linux-amd64.tar.gz
-sudo mv egide egide-server /usr/local/bin/
-```
-
-### Verify Installation
-
-```bash
-egide --version
-egide-server --version
-```
-
 ## Build from Source
+
+Egide publishes no prebuilt binaries yet. Signed release artifacts are planned for 0.5.0.
 
 ### Prerequisites
 
-- Rust 1.79 or later
+- Rust 1.94 or later
+- `protoc`, the Protocol Buffers compiler (`protobuf-compiler` on Debian and Ubuntu)
 - Git
 
 ### Build
@@ -83,7 +66,8 @@ egide-server --version
 ```bash
 git clone https://github.com/nubster-opensources/egide.git
 cd egide
-cargo build --release
+git checkout v0.1.0   # build a tagged release, not main
+cargo build --release -p egide-server -p egide-cli --locked
 ```
 
 Binaries will be available in `target/release/`:
