@@ -7,6 +7,7 @@ Use this checklist before deploying Egide to production.
 ### Authentication & Access
 
 - [ ] **Dev mode is refused by design**: release builds, including this Docker image, refuse dev mode categorically. As defense in depth, ensure `EGIDE_UNSAFE_DEV_MODE` is not set and set `EGIDE_ENV=production`
+- [ ] **Initialize before exposing the instance** : initialization is unauthenticated, so keep a fresh instance reachable from the local host only until it is initialized and unsealed (see the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary))
 - [ ] **Limit root token exposure** : provision service tokens for consuming applications and keep the root token for administrative operations only (there is no root token revocation endpoint today)
 - [ ] **Enable authentication** : root token and native service tokens are implemented today; AppRole is planned for 0.2.0
 
@@ -77,8 +78,8 @@ Egide has no configuration file; it is configured through CLI flags and environm
 
 ```bash
 EGIDE_DATA_DIR=/var/lib/egide
-EGIDE_BIND_ADDRESS=0.0.0.0:8200
-EGIDE_GRPC_BIND=0.0.0.0:8201
+EGIDE_BIND_ADDRESS=127.0.0.1:8200
+EGIDE_GRPC_BIND=127.0.0.1:8201
 RUST_LOG=info
 ```
 

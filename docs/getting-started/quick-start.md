@@ -9,10 +9,12 @@ Start Egide with a persistent volume. The published image is a release build, so
 ```bash
 docker run -d \
   --name egide \
-  -p 8200:8200 \
+  -p 127.0.0.1:8200:8200 \
   -v egide-data:/var/lib/egide \
   nubster/egide:latest
 ```
+
+> **Initialize before you expose.** Initialization is unauthenticated: the first caller to reach a fresh instance receives the root token and every unseal share. The command above publishes the port on the loopback interface only. Complete steps 2 and 3 from this host before exposing Egide to any other machine. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
 
 > Dev mode is a development convenience for contributors running a debug build locally, not something available on this image. It stores the master key in cleartext and needs an explicit `EGIDE_UNSAFE_DEV_MODE=1` opt-in even then: `EGIDE_UNSAFE_DEV_MODE=1 cargo run -p egide-server -- --dev`. See [Installation](installation.md#build-from-source) for building from source.
 

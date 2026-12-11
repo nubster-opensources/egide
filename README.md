@@ -41,12 +41,14 @@ The `egide-kms` and `egide-pki` crates exist in the workspace as placeholders (e
 
 ```bash
 docker run -d --name egide \
-  -p 8200:8200 \
+  -p 127.0.0.1:8200:8200 \
   -v egide-data:/var/lib/egide \
   nubster/egide:latest
 ```
 
 Egide starts sealed. Initialize and unseal it with the CLI below, or directly against the REST API (`POST /v1/sys/init`, `POST /v1/sys/unseal`).
+
+> **Initialize before you expose.** Initialization is unauthenticated: the first caller to reach a fresh instance receives the root token and every unseal share. The command above publishes the port on the loopback interface only. Initialize and unseal from the host first, then expose Egide through a TLS-terminating reverse proxy. See the [bootstrap trust boundary](docs/security/model.md#bootstrap-trust-boundary).
 
 ### Using the CLI
 

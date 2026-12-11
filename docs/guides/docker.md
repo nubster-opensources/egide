@@ -7,10 +7,12 @@ This guide covers deploying Egide with Docker and Docker Compose.
 ```bash
 docker run -d \
   --name egide \
-  -p 8200:8200 \
+  -p 127.0.0.1:8200:8200 \
   -v egide-data:/var/lib/egide \
   nubster/egide:latest
 ```
+
+> **Initialize before you expose.** The examples on this page publish the port on the loopback interface only, because initialization is unauthenticated. Initialize and unseal from the host before exposing Egide to other machines. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
 
 ## Docker Compose
 
@@ -24,7 +26,7 @@ services:
     image: nubster/egide:latest
     container_name: egide-dev
     ports:
-      - "8200:8200"
+      - "127.0.0.1:8200:8200"
     environment:
       - EGIDE_LOG_LEVEL=debug
     volumes:
@@ -59,7 +61,7 @@ services:
     image: nubster/egide:latest
     container_name: egide
     ports:
-      - "8200:8200"
+      - "127.0.0.1:8200:8200"
     environment:
       - EGIDE_DATA_DIR=/var/lib/egide
       - RUST_LOG=info

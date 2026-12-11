@@ -4,6 +4,8 @@ Production-ready deployment with Docker Compose.
 
 ## Quick Start
 
+> **Initialize before you expose.** The examples on this page publish the port on the loopback interface only, because initialization is unauthenticated: the first caller to reach a fresh instance receives the root token and every unseal share. Initialize and unseal from the host, then expose Egide through a TLS-terminating reverse proxy. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
+
 ### Basic Setup
 
 Create `docker-compose.yml`:
@@ -15,7 +17,7 @@ services:
     container_name: egide
     restart: unless-stopped
     ports:
-      - "8200:8200"
+      - "127.0.0.1:8200:8200"
     volumes:
       - egide_data:/var/lib/egide
     environment:
@@ -48,7 +50,7 @@ services:
     container_name: egide
     restart: unless-stopped
     ports:
-      - "8200:8200"
+      - "127.0.0.1:8200:8200"
     volumes:
       - egide_data:/var/lib/egide
     environment:

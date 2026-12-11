@@ -9,11 +9,13 @@ Start Egide with a persistent volume. The published image is a release build, so
 ```bash
 docker run -d \
   --name egide \
-  -p 8200:8200 \
+  -p 127.0.0.1:8200:8200 \
   -v egide_data:/var/lib/egide \
   -e EGIDE_DATA_DIR=/var/lib/egide \
   nubster/egide:latest
 ```
+
+> **Initialize before you expose.** The examples on this page publish the port on the loopback interface only, because initialization is unauthenticated: the first caller to reach a fresh instance receives the root token and every unseal share. Initialize and unseal from the host, then expose Egide through a TLS-terminating reverse proxy. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
 
 ### Initialize and Unseal
 
@@ -68,7 +70,7 @@ docker network create egide-net
 docker run -d \
   --name egide \
   --network egide-net \
-  -p 8200:8200 \
+  -p 127.0.0.1:8200:8200 \
   nubster/egide:latest
 ```
 
@@ -123,7 +125,7 @@ docker run -d \
   --name egide \
   --memory=512m \
   --cpus=1 \
-  -p 8200:8200 \
+  -p 127.0.0.1:8200:8200 \
   nubster/egide:latest
 ```
 
@@ -159,7 +161,7 @@ docker rm egide
 # Start new container
 docker run -d \
   --name egide \
-  -p 8200:8200 \
+  -p 127.0.0.1:8200:8200 \
   -v egide_data:/var/lib/egide \
   nubster/egide:latest
 

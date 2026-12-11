@@ -44,12 +44,25 @@ Out of scope:
 When deploying Egide:
 
 1. **Never run in dev mode in production** (release builds, including the published Docker image, refuse dev mode by design)
-2. **Use TLS for all connections**
-3. **Rotate unseal keys regularly**
-4. **Enable audit logging**
-5. **Use least privilege for policies**
+2. **Initialize before you expose the instance**: initialization is unauthenticated, so keep a fresh instance reachable from the local host only until it is initialized and unsealed
+3. **Terminate TLS in front of Egide**: the server does not terminate TLS itself yet
+4. **Keep the root token for administration only** and give each consuming service its own service token
+5. **Store unseal shares offline, with separate custodians**
 6. **Keep Egide updated**
-7. **Backup sealed data regularly**
+7. **Back up the data directory regularly**
+
+## Known Limitations
+
+Egide is alpha software. The following controls are not implemented yet, so do
+not rely on them:
+
+- no bootstrap credential: the first caller to reach an uninitialized instance owns it;
+- no server-side TLS: transport encryption depends on your reverse proxy;
+- no path-based policies: any valid service token can read and write every secret;
+- no tamper-evident audit log: request logs on stderr are the only trace.
+
+See the [security model](docs/security/model.md) and the
+[roadmap](docs/explanation/roadmap.md) for the planned work.
 
 ## Supported Versions
 

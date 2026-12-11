@@ -68,6 +68,8 @@ spec:
 
 ### Deployment
 
+> **Initialize before you expose.** Initialization is unauthenticated: the first caller to reach a fresh instance receives the root token and every unseal share. Apply a default-deny `NetworkPolicy` to the namespace and do not create an `Ingress` or a `LoadBalancer` Service until the instance is initialized and unsealed through `kubectl port-forward`. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
+
 ```yaml
 # deployment.yaml
 apiVersion: apps/v1
