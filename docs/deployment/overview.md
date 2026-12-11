@@ -18,12 +18,14 @@ The fastest way to get started.
 ```bash
 docker run -d \
   --name egide \
-  -p 8200:8200 \
+  -p 127.0.0.1:8200:8200 \
   -v egide-data:/var/lib/egide \
   nubster/egide:latest
 ```
 
 The container starts sealed by design (release builds refuse dev mode); initialize and unseal it as shown in the [Quick Start](../getting-started/quick-start.md).
+
+> **Initialize before you expose.** Whatever the deployment method, initialization is unauthenticated: keep a fresh instance reachable from the local host only until it is initialized and unsealed. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
 
 **Use case:** Development, testing, evaluation.
 
@@ -38,7 +40,7 @@ services:
   egide:
     image: nubster/egide:latest
     ports:
-      - "8200:8200"
+      - "127.0.0.1:8200:8200"
     environment:
       - EGIDE_DATA_DIR=/var/lib/egide
     volumes:

@@ -108,6 +108,30 @@ When sealed:
 - Unseal keys never stored on server
 - Memory cleared on seal
 
+## Bootstrap Trust Boundary
+
+A fresh instance has no credentials yet, so `POST /v1/sys/init` (and its gRPC
+equivalent) is unauthenticated. The first caller that reaches an uninitialized
+instance receives the root token and every unseal share. Until initialization
+completes, network reachability is the only protection.
+
+`egide-server` binds to `0.0.0.0` by default, and the container image must
+listen on all container interfaces to be reachable at all. The safe exposure
+order is therefore an operator responsibility today:
+
+1. Start the server reachable from the local host only: publish the container
+   port on the loopback interface (`-p 127.0.0.1:8200:8200`), or set
+   `EGIDE_BIND_ADDRESS=127.0.0.1:8200` and `EGIDE_GRPC_BIND=127.0.0.1:8201` on a
+   host installation. On Kubernetes, keep the pod behind a default-deny
+   `NetworkPolicy` and initialize through `kubectl port-forward`.
+2. Initialize and unseal from that host.
+3. Only then expose Egide to its clients, through a TLS-terminating reverse
+   proxy.
+
+This is a known limitation of the current release, not the intended design: an
+explicit bootstrap credential that a remote caller cannot claim is tracked in
+[issue #104](https://github.com/nubster-opensources/egide/issues/104).
+
 ## Access Control
 
 Today, authorization is a binary root/non-root distinction: administrative operations (init, seal, transit key management, service token management) require the root token; secrets and transit data operations are open to any authenticated token (root or service token).

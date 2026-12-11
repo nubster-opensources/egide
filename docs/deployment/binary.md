@@ -62,6 +62,8 @@ Egide has no configuration file; it is configured through CLI flags or environme
 
 ## Systemd Service
 
+> **Initialize before you expose.** The unit below binds Egide to the loopback interface, because initialization is unauthenticated: the first caller to reach a fresh instance receives the root token and every unseal share. Initialize and unseal from this host, then publish Egide through a TLS-terminating reverse proxy on the same host. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
+
 ### /etc/systemd/system/egide.service
 
 ```ini
@@ -76,8 +78,8 @@ Type=simple
 User=egide
 Group=egide
 Environment=EGIDE_DATA_DIR=/var/lib/egide
-Environment=EGIDE_BIND_ADDRESS=0.0.0.0:8200
-Environment=EGIDE_GRPC_BIND=0.0.0.0:8201
+Environment=EGIDE_BIND_ADDRESS=127.0.0.1:8200
+Environment=EGIDE_GRPC_BIND=127.0.0.1:8201
 Environment=RUST_LOG=info
 ExecStart=/usr/local/bin/egide-server
 ExecReload=/bin/kill -HUP $MAINPID

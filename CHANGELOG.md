@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   so the clause is mandatory rather than decorative.
 
 ### Changed
+- Documentation and the bundled Compose files publish the REST port on the
+  loopback interface only (`127.0.0.1:8200:8200`), and the systemd example
+  binds to `127.0.0.1`. Initialization is unauthenticated, so a fresh instance
+  must not be reachable from another host before it is initialized. The
+  security model documents this bootstrap trust boundary, and `SECURITY.md`
+  lists the controls that are not implemented yet instead of recommending them.
 - Prefer dependency versions compatible with the declared Rust 1.94 MSRV during Cargo updates.
 - Transit: `create_key` refuses `chacha20-poly1305` at creation time. That
   type was accepted since 0.1.0 but never actually implemented: keys created

@@ -16,12 +16,14 @@ The easiest way to run Egide is using Docker:
 ```bash
 docker run -d \
   --name egide \
-  -p 8200:8200 \
+  -p 127.0.0.1:8200:8200 \
   -v egide-data:/var/lib/egide \
   nubster/egide:latest
 ```
 
 The published image is a release build. It always starts sealed and refuses dev mode by design: initialize and unseal it with the CLI or the REST API (see the [Quick Start](quick-start.md)).
+
+> **Initialize before you expose.** The examples on this page publish the port on the loopback interface only, because initialization is unauthenticated. Initialize and unseal from the host before exposing Egide to other machines. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
 
 ## Docker Compose
 
@@ -32,7 +34,7 @@ services:
   egide:
     image: nubster/egide:latest
     ports:
-      - "8200:8200"
+      - "127.0.0.1:8200:8200"
     volumes:
       - egide-data:/var/lib/egide
     environment:
