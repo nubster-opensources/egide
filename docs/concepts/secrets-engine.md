@@ -202,5 +202,5 @@ See [Secrets API](../api/secrets.md) for the complete API reference.
 
 ## Next Steps
 
-- [KMS Engine](kms-engine.md): Cryptographic key management
+- [KMS Engine](../design/kms/concepts.md) (design proposal, not implemented): Cryptographic key management
 - [Transit Engine](transit-engine.md): Encryption as a Service

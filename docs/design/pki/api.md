@@ -1,5 +1,7 @@
 # PKI API
 
+> **Design proposal, not implemented.** This page describes a target design kept for discussion. Nothing on it is served by Egide today, and the design may change before it ships. See the [roadmap](../../explanation/roadmap.md) for its status.
+
 > **Status: planned but unscheduled, not implemented yet.** This page describes the target design. The `egide-pki` crate currently ships as a placeholder and no `/v1/pki/*` endpoint is served.
 
 The PKI API will provide endpoints for certificate management.
@@ -327,5 +329,5 @@ GET /v1/pki/ca
 
 ## Next Steps
 
-- [System API](system.md): System operations
-- [Authentication](../concepts/authentication.md): Auth methods
+- [System API](../../api/system.md): System operations
+- [Authentication](../../concepts/authentication.md): Auth methods

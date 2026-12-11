@@ -1,51 +1,22 @@
 # Binary Installation
 
-Install Egide directly from release binaries for bare metal or custom deployments.
+Install Egide as a system service on a Linux host.
 
-## Download
+## Build from Source
 
-### Linux (x86_64)
+Egide publishes no prebuilt binaries yet: the server crate is not published to crates.io and releases carry no binary archives. Signed release artifacts are planned for 0.5.0 (see the [roadmap](../explanation/roadmap.md)). Build both binaries from source.
 
-```bash
-# Download latest release
-curl -LO https://github.com/nubster-opensources/egide/releases/latest/download/egide-linux-amd64.tar.gz
-
-# Verify checksum
-curl -LO https://github.com/nubster-opensources/egide/releases/latest/download/checksums.txt
-sha256sum -c checksums.txt --ignore-missing
-
-# Extract
-tar -xzf egide-linux-amd64.tar.gz
-
-# Move to PATH
-sudo mv egide-server egide /usr/local/bin/
-```
-
-### macOS
+Prerequisites: Rust 1.94 or later, `protoc` (the Protocol Buffers compiler, `protobuf-compiler` on Debian and Ubuntu), and Git.
 
 ```bash
-# Intel
-curl -LO https://github.com/nubster-opensources/egide/releases/latest/download/egide-darwin-amd64.tar.gz
+git clone https://github.com/nubster-opensources/egide.git
+cd egide
+git checkout v0.1.0   # build a tagged release, not main
+cargo build --release -p egide-server -p egide-cli --locked
 
-# Apple Silicon
-curl -LO https://github.com/nubster-opensources/egide/releases/latest/download/egide-darwin-arm64.tar.gz
-
-# Extract and install
-tar -xzf egide-darwin-*.tar.gz
-sudo mv egide-server egide /usr/local/bin/
-```
-
-### Windows
-
-```powershell
-# Download
-Invoke-WebRequest -Uri "https://github.com/nubster-opensources/egide/releases/latest/download/egide-windows-amd64.zip" -OutFile "egide.zip"
-
-# Extract
-Expand-Archive -Path "egide.zip" -DestinationPath "C:\egide"
-
-# Add to PATH
-[Environment]::SetEnvironmentVariable("Path", $env:Path + ";C:\egide", "Machine")
+sudo install -m 0755 target/release/egide-server target/release/egide /usr/local/bin/
+egide-server --version
+egide --version
 ```
 
 ## Directory Structure
@@ -160,24 +131,7 @@ egide operator unseal
 # Server is now unsealed
 ```
 
-### Auto-Unseal Script
-
-For automated environments (use with caution):
-
-```bash
-#!/bin/bash
-# /usr/local/bin/egide-unseal.sh
-
-UNSEAL_KEYS=(
-  "key1"
-  "key2"
-  "key3"
-)
-
-for key in "${UNSEAL_KEYS[@]}"; do
-  egide operator unseal "$key"
-done
-```
+Unseal is a manual, quorum-based operation on purpose. Do not script it with the shares stored on the same host: anyone who reads that script can unseal the server, which defeats the Shamir split. Auto-unseal through an external key provider is unscheduled.
 
 ## TLS
 
@@ -211,12 +165,14 @@ sudo chmod 600 tls.key
 
 ### Allow Port
 
+Egide listens on the loopback interface (see the unit above). Open only the port of the TLS-terminating reverse proxy, never 8200 or 8201:
+
 ```bash
 # UFW (Ubuntu)
-sudo ufw allow 8200/tcp
+sudo ufw allow 443/tcp
 
 # firewalld (RHEL/CentOS)
-sudo firewall-cmd --permanent --add-port=8200/tcp
+sudo firewall-cmd --permanent --add-service=https
 sudo firewall-cmd --reload
 ```
 
@@ -249,9 +205,13 @@ sudo systemctl start egide
 
 ## Upgrade
 
+Read the upgrade notes of the target version in the [changelog](../../CHANGELOG.md) first: some upgrades cannot be rolled back.
+
 ```bash
-# Download new version
-curl -LO https://github.com/nubster-opensources/egide/releases/download/v0.2.0/egide-linux-amd64.tar.gz
+# Build the new version
+git -C egide fetch --tags
+git -C egide checkout <new-tag>
+cargo build --manifest-path egide/Cargo.toml --release -p egide-server -p egide-cli --locked
 
 # Stop service
 sudo systemctl stop egide
@@ -261,8 +221,7 @@ sudo mv /usr/local/bin/egide-server /usr/local/bin/egide-server.bak
 sudo mv /usr/local/bin/egide /usr/local/bin/egide.bak
 
 # Install new version
-tar -xzf egide-linux-amd64.tar.gz
-sudo mv egide-server egide /usr/local/bin/
+sudo install -m 0755 egide/target/release/egide-server egide/target/release/egide /usr/local/bin/
 
 # Start service
 sudo systemctl start egide
@@ -295,11 +254,11 @@ sudo chown -R egide:egide /var/lib/egide
 # Find process using port
 sudo lsof -i :8200
 
-# Kill or change port in config
+# Stop the other process, or change EGIDE_BIND_ADDRESS in the unit
 ```
 
 ## Next Steps
 
 - [Production Checklist](./production-checklist.md)
 - [Backup & Recovery](../guides/backup.md)
-- [High Availability](../guides/high-availability.md)
+- [High Availability](../design/high-availability.md) (design proposal, not implemented)

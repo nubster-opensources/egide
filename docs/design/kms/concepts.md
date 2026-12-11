@@ -1,5 +1,7 @@
 # KMS Engine
 
+> **Design proposal, not implemented.** This page describes a target design kept for discussion. Nothing on it is served by Egide today, and the design may change before it ships. See the [roadmap](../../explanation/roadmap.md) for its status.
+
 > **Status: planned for 0.6.0, not implemented yet.** This page describes the target design. The `egide-kms` crate currently ships as a placeholder and no `/v1/kms/*` endpoint is served.
 
 The KMS (Key Management Service) Engine will manage cryptographic keys and perform encryption operations.
@@ -200,9 +202,9 @@ Examples:
 
 ## API Reference
 
-See [KMS API](../api/kms.md) for the complete API reference.
+See [KMS API](api.md) for the complete API reference.
 
 ## Next Steps
 
-- [Transit Engine](transit-engine.md): Encryption as a Service
-- [PKI Engine](pki-engine.md): Certificate management
+- [Transit Engine](../../concepts/transit-engine.md): Encryption as a Service
+- [PKI Engine](../pki/concepts.md): Certificate management

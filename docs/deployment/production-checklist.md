@@ -22,20 +22,20 @@ Use this checklist before deploying Egide to production.
 
 - [ ] **Secure unseal keys** : Store in separate secure locations
 - [ ] **Implement key ceremony** : Multi-person authorization
-- [ ] **Consider auto-unseal** : HSM or cloud KMS for automation
-- [ ] **Rotate root credentials** : Regular rotation schedule
+- [ ] **Plan manual unseal** : auto-unseal is not available; make sure enough share holders can be reached after a restart
+- [ ] **Protect the root token** : root token rotation is not implemented yet (planned for 0.3.0); store it offline and use it only for administration
 
 ## Infrastructure
 
-### High Availability
+### Availability
 
-- [ ] **Multiple instances** : At least 3 for HA (requires the PostgreSQL backend to be wired in; see Storage below)
-- [ ] **Load balancer** : Distribute traffic
-- [ ] **Health checks** : Automated failover
+- [ ] **Single instance** : Egide runs as one instance today; high availability is planned for 1.1.0
+- [ ] **Restart policy** : the service restarts automatically, and share holders know how to unseal it
+- [ ] **Health checks** : monitor `/v1/sys/health` and alert when the instance is sealed
 
 ### Storage
 
-- [ ] **PostgreSQL for multi-instance deployments** : planned, not implemented yet; `egide-server` always uses its bundled SQLite backend today, so each instance has its own local data directory (see [Configuration](../getting-started/configuration.md#storage-backend))
+- [ ] **Storage** : `egide-server` uses its bundled SQLite backend; PostgreSQL is planned for 0.5.0 (see [Configuration](../getting-started/configuration.md#storage-backend))
 - [ ] **Configure backups** : Regular automated backups of the data directory
 - [ ] **Test restores** : Verify backup integrity
 

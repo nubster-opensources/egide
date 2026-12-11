@@ -70,7 +70,7 @@ curl -s -X POST http://localhost:8200/v1/auth/service-tokens \
 
 ## High Availability
 
-See [High Availability Guide](high-availability.md) for detailed HA setup.
+Egide runs as a single instance today; high availability is planned for 1.1.0. The [high availability design](../design/high-availability.md) describes the target.
 
 > Multi-instance HA needs a storage backend shared across instances. Today Egide always uses its bundled SQLite backend (one file per node); the PostgreSQL backend exists in the workspace but is not yet wired into `egide-server` startup (see [Storage](#storage) above). The diagram below shows the target topology.
 
@@ -218,5 +218,5 @@ There is no bulk `--all` rewrap operation: rewrap each stored ciphertext individ
 
 ## Next Steps
 
-- [High Availability](high-availability.md): HA deployment patterns
+- [High Availability](../design/high-availability.md) (design proposal, not implemented): HA deployment patterns
 - [Backup & Recovery](backup.md): Backup strategies

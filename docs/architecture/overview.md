@@ -211,6 +211,6 @@ Client                 Egide
 ## Next Steps
 
 - [Secrets Engine Architecture](./secrets-engine.md)
-- [KMS Engine Architecture](./kms-engine.md)
-- [PKI Engine Architecture](./pki-engine.md)
+- [KMS Engine Architecture](../design/kms/architecture.md) (design proposal, not implemented)
+- [PKI Engine Architecture](../design/pki/architecture.md) (design proposal, not implemented)
 - [Storage Architecture](./storage.md)

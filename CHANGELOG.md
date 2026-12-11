@@ -32,6 +32,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   proven. Feature statuses now distinguish alpha, partial, planned and
   unscheduled, and the PostgreSQL backend is no longer listed as shipped: the
   server cannot select it yet.
+- Documentation separates what ships from what is designed. The KMS, PKI,
+  high availability and Kubernetes target pages move to `docs/design/`, under a
+  "design proposal, not implemented" banner, and leave the reference and
+  how-to indexes. The Kubernetes guide now deploys a single replica with a
+  `Recreate` strategy and a default-deny `NetworkPolicy`: the SQLite storage
+  cannot be shared between pods. Installation guides build from source instead
+  of downloading release archives that were never published, and the unseal
+  script that stored shares on the server host is removed.
 - Prefer dependency versions compatible with the declared Rust 1.94 MSRV during Cargo updates.
 - Transit: `create_key` refuses `chacha20-poly1305` at creation time. That
   type was accepted since 0.1.0 but never actually implemented: keys created
@@ -49,6 +57,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   context is retained on purpose and will remain as long as pre-upgrade rows
   can exist. Each row is self-describing: the presence or absence of a salt on
   the row alone selects the derivation.
+
+### Removed
+- `config/egide.example.toml`: the server reads no configuration file, so the
+  example described options that do not exist, including TLS settings.
 
 ### Fixed
 - Transit: the ciphertext envelope now carries its own algorithm
