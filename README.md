@@ -147,7 +147,7 @@ Service tokens can read and write secrets but cannot manage other tokens or perf
 
 ## Contributing
 
-Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first for the workflow and conventions. For vulnerability reports, see [SECURITY.md](SECURITY.md).
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first for the workflow and conventions, and [GOVERNANCE.md](GOVERNANCE.md) for how decisions are made. For vulnerability reports, see [SECURITY.md](SECURITY.md).
 
 Stability and versioning are documented in [`docs/SEMVER_POLICY.md`](./docs/SEMVER_POLICY.md) and [`docs/MSRV_POLICY.md`](./docs/MSRV_POLICY.md).
 
