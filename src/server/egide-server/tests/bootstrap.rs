@@ -116,6 +116,20 @@ async fn grpc_init(service: SysGrpc, presentation: Presentation) -> Result<(), t
     service.init(request).await.map(|_| ())
 }
 
+/// Extracts the `error` field of a REST error body.
+fn error_message(body: &str) -> String {
+    let json: serde_json::Value = serde_json::from_str(body).expect("json error body");
+    json["error"].as_str().expect("error string").to_owned()
+}
+
+/// Fifteen presentations, none of which carries the right Bearer token.
+fn illegitimate_presentations() -> Vec<Presentation> {
+    let mut all: Vec<Presentation> = (0..5).map(|_| Presentation::Missing).collect();
+    all.extend((0..5).map(|i| Presentation::Bearer(wrong_token(i))));
+    all.extend((0..5).map(|_| Presentation::Basic(known_token())));
+    all
+}
+
 fn race_presentations() -> Vec<Presentation> {
     let mut all: Vec<Presentation> = (0..5).map(|_| Presentation::Missing).collect();
     all.extend((0..5).map(|i| Presentation::Bearer(wrong_token(i))));
@@ -148,7 +162,9 @@ async fn rest_race_only_the_token_holder_initializes() {
         let (index, (status, body)) = handle.await.expect("join");
         match status {
             StatusCode::OK => successes.push(index),
-            StatusCode::UNAUTHORIZED => assert!(body.contains("bootstrap token required")),
+            StatusCode::UNAUTHORIZED => {
+                assert_eq!(error_message(&body), "bootstrap token required")
+            },
             StatusCode::BAD_REQUEST => assert!(body.contains("already initialized")),
             other => panic!("unexpected status {other}: {body}"),
         }
@@ -212,12 +228,15 @@ async fn concurrent_right_tokens_yield_one_success() {
     let (_tmp, ctx) = uninitialized_context(BootstrapOrigin::Provided).await;
     let router = build_router(ctx);
 
+    let barrier = Arc::new(tokio::sync::Barrier::new(8));
     let handles: Vec<_> = (0..8)
         .map(|_| {
             let router = router.clone();
-            tokio::spawn(
-                async move { rest_init(router, Presentation::Bearer(known_token())).await },
-            )
+            let barrier = barrier.clone();
+            tokio::spawn(async move {
+                barrier.wait().await;
+                rest_init(router, Presentation::Bearer(known_token())).await
+            })
         })
         .collect();
 
@@ -245,7 +264,7 @@ async fn wrong_token_does_not_burn_the_credential() {
 
     let (status, body) = rest_init(router.clone(), Presentation::Bearer(wrong_token(1))).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
-    assert!(body.contains("bootstrap token required"));
+    assert_eq!(error_message(&body), "bootstrap token required");
 
     let (status, _) = rest_init(router, Presentation::Bearer(known_token())).await;
     assert_eq!(status, StatusCode::OK);
@@ -267,4 +286,65 @@ async fn generated_file_disappears_after_init() {
     let (status, _) = rest_init(router, Presentation::Bearer(known_token())).await;
     assert_eq!(status, StatusCode::OK);
     assert!(!path.exists(), "the generated file must be deleted");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn rest_race_without_the_token_never_initializes() {
+    let (_tmp, ctx) = uninitialized_context(BootstrapOrigin::Provided).await;
+    let router = build_router(ctx.clone());
+
+    let barrier = Arc::new(tokio::sync::Barrier::new(15));
+    let handles: Vec<_> = illegitimate_presentations()
+        .into_iter()
+        .map(|presentation| {
+            let router = router.clone();
+            let barrier = barrier.clone();
+            tokio::spawn(async move {
+                barrier.wait().await;
+                rest_init(router, presentation).await
+            })
+        })
+        .collect();
+
+    for handle in handles {
+        let (status, body) = handle.await.expect("join");
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "body: {body}");
+        assert_eq!(error_message(&body), "bootstrap token required");
+    }
+    assert!(
+        !ctx.status().await.initialized,
+        "vault must stay uninitialized"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn grpc_race_without_the_token_never_initializes() {
+    let (_tmp, ctx) = uninitialized_context(BootstrapOrigin::Provided).await;
+    let service = SysGrpc { state: ctx.clone() };
+
+    let barrier = Arc::new(tokio::sync::Barrier::new(15));
+    let handles: Vec<_> = illegitimate_presentations()
+        .into_iter()
+        .map(|presentation| {
+            let service = service.clone();
+            let barrier = barrier.clone();
+            tokio::spawn(async move {
+                barrier.wait().await;
+                grpc_init(service, presentation).await
+            })
+        })
+        .collect();
+
+    for handle in handles {
+        let status = handle
+            .await
+            .expect("join")
+            .expect_err("an illegitimate caller must be refused");
+        assert_eq!(status.code(), Code::Unauthenticated);
+        assert_eq!(status.message(), "bootstrap token required");
+    }
+    assert!(
+        !ctx.status().await.initialized,
+        "vault must stay uninitialized"
+    );
 }
