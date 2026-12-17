@@ -201,11 +201,11 @@ Create the `Ingress` above, and widen this policy, only after initialization.
 
 ### Initialize
 
-Provide the bootstrap token as a `Secret`, so that it is known before the pod starts and survives restarts. Generate one with the CLI (or `echo "egb_$(openssl rand -hex 32)"`):
+Provide the bootstrap token as a `Secret`, so that it is known before the pod starts and survives restarts. Generate one with the CLI and pipe it, so the token never appears in a command line (or `echo "egb_$(openssl rand -hex 32)"`):
 
 ```bash
-kubectl create secret generic egide-bootstrap-token -n egide \
-  --from-literal=token="$(egide operator bootstrap-token)"
+egide operator bootstrap-token | kubectl create secret generic egide-bootstrap-token -n egide \
+  --from-file=token=/dev/stdin
 ```
 
 The Deployment above mounts it read-only at `/etc/egide/bootstrap` and points the server at it with `EGIDE_BOOTSTRAP_TOKEN_FILE=/etc/egide/bootstrap/token`. The server never modifies that file, and ignores it once the instance is initialized.
