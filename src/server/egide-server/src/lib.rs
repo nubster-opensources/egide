@@ -1,5 +1,7 @@
 //! Egide Server library - router, state, handlers.
 
+pub mod bootstrap;
+
 pub mod grpc;
 
 pub mod problem;
@@ -30,7 +32,7 @@ use egide_auth::{
     bearer_token, AuthContext, AuthError, PresentedBootstrapToken, RootTokenBackend,
     ServiceTokenBackend, ServiceTokenStore,
 };
-use egide_seal::SealManager;
+use egide_seal::{SealManager, SealStatus};
 
 /// Authenticated request extractor.
 ///
@@ -89,6 +91,10 @@ pub struct Cli {
     /// gRPC server bind address.
     #[arg(long, default_value = "0.0.0.0:8201", env = "EGIDE_GRPC_BIND")]
     pub grpc_bind: String,
+
+    /// File holding an operator-supplied bootstrap token (format egb_ + 64 hex). When unset, a token is generated in the data directory.
+    #[arg(long, env = "EGIDE_BOOTSTRAP_TOKEN_FILE")]
+    pub bootstrap_token_file: Option<PathBuf>,
 }
 
 // ============================================================================
@@ -628,6 +634,14 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
         tracing::info!("Dev mode: auto-unseal enabled");
     }
 
+    // Prepare the bootstrap credential required to initialize a fresh instance.
+    let is_initialized = seal_manager.status() != SealStatus::Uninitialized;
+    let bootstrap_credential = bootstrap::prepare_bootstrap_credential(
+        &cli.data_dir,
+        cli.bootstrap_token_file.as_deref(),
+        is_initialized,
+    )?;
+
     // Build shared service token store.
     let service_store = ServiceTokenStore::new(
         Arc::new(seal_manager.storage().clone()) as Arc<dyn egide_storage::StorageBackend>
@@ -643,7 +657,7 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
         start_time: Instant::now(),
         version: env!("CARGO_PKG_VERSION"),
         service_tokens: service_store,
-        bootstrap: Mutex::new(None),
+        bootstrap: Mutex::new(bootstrap_credential),
     });
 
     // If already unsealed (dev mode), initialize the engines.

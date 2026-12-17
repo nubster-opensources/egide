@@ -126,7 +126,8 @@ pub struct TestServer {
     pub base_url: String,
     /// TCP port the server is listening on.
     pub port: u16,
-    _data_dir: TempDir,
+    /// Temporary data directory, removed on drop.
+    data_dir: TempDir,
 }
 
 #[cfg(test)]
@@ -181,7 +182,7 @@ impl TestServer {
             _process: process,
             base_url,
             port: socket.port(),
-            _data_dir: data_dir,
+            data_dir,
         };
         server.wait_for_ready(dev).await?;
         Ok(server)
@@ -211,10 +212,33 @@ impl TestServer {
     }
 
     /// Get a configured HTTP client for this server.
+    ///
+    /// The client reads the generated bootstrap token from the server's data
+    /// directory when it initializes the vault.
     #[must_use]
     pub fn client(&self) -> EgideClient {
-        EgideClient::new(&self.base_url)
+        let mut client = EgideClient::new(&self.base_url);
+        client.bootstrap_token_path = Some(self.bootstrap_token_path());
+        client
     }
+
+    fn bootstrap_token_path(&self) -> PathBuf {
+        self.data_dir.path().join("bootstrap-token")
+    }
+
+    /// Reads the generated bootstrap token from the data directory.
+    ///
+    /// Fails once the vault is initialized, because the file is then deleted.
+    pub fn bootstrap_token(&self) -> Result<String> {
+        read_bootstrap_token(&self.bootstrap_token_path())
+    }
+}
+
+#[cfg(test)]
+fn read_bootstrap_token(path: &Path) -> Result<String> {
+    let content = std::fs::read_to_string(path)
+        .with_context(|| format!("cannot read bootstrap token file {}", path.display()))?;
+    Ok(content.trim().to_string())
 }
 
 /// Builds `egide-server` once and returns the cached binary path.
@@ -256,6 +280,8 @@ pub struct EgideClient {
     client: Client,
     base_url: String,
     token: Option<String>,
+    #[cfg(test)]
+    bootstrap_token_path: Option<PathBuf>,
 }
 
 impl EgideClient {
@@ -269,6 +295,8 @@ impl EgideClient {
                 .expect("Failed to create HTTP client"),
             base_url: base_url.to_string(),
             token: None,
+            #[cfg(test)]
+            bootstrap_token_path: None,
         }
     }
 
@@ -290,7 +318,40 @@ impl EgideClient {
     }
 
     /// Calls `POST /v1/sys/init` to initialize the vault with Shamir parameters.
+    ///
+    /// Presents the bootstrap token read from the server's data directory.
+    #[cfg(test)]
     pub async fn init(&self, shares: u8, threshold: u8) -> Result<InitResponse> {
+        let path = self
+            .bootstrap_token_path
+            .as_ref()
+            .context("client has no bootstrap token file")?;
+        let token = read_bootstrap_token(path)?;
+        let req = InitRequest {
+            secret_shares: shares,
+            secret_threshold: threshold,
+        };
+        let resp = self
+            .client
+            .post(self.url("/v1/sys/init"))
+            .bearer_auth(token)
+            .json(&req)
+            .send()
+            .await?;
+        if !resp.status().is_success() {
+            bail!("Init failed: {}", resp.text().await?);
+        }
+        Ok(resp.json().await?)
+    }
+
+    /// Calls `POST /v1/sys/init` without any bootstrap token and returns the
+    /// raw HTTP status.
+    #[cfg(test)]
+    pub async fn init_without_token(
+        &self,
+        shares: u8,
+        threshold: u8,
+    ) -> Result<reqwest::StatusCode> {
         let req = InitRequest {
             secret_shares: shares,
             secret_threshold: threshold,
@@ -301,10 +362,7 @@ impl EgideClient {
             .json(&req)
             .send()
             .await?;
-        if !resp.status().is_success() {
-            bail!("Init failed: {}", resp.text().await?);
-        }
-        Ok(resp.json().await?)
+        Ok(resp.status())
     }
 
     /// Calls `POST /v1/sys/unseal` with one Shamir key share.
@@ -481,6 +539,24 @@ mod tests {
         // For this test, let's start a non-dev server instead
         // Actually, in dev mode, the token is printed to logs
         // Let's create a helper that parses the token from server output
+    }
+
+    #[tokio::test]
+    async fn manual_server_requires_bootstrap_token() {
+        let server = TestServer::start_manual().await.unwrap();
+        let client = server.client();
+
+        let status = client.init_without_token(3, 2).await.unwrap();
+        assert_eq!(status, reqwest::StatusCode::UNAUTHORIZED);
+
+        client.init(3, 2).await.unwrap();
+        assert!(server.bootstrap_token().is_err());
+    }
+
+    #[tokio::test]
+    async fn dev_server_creates_no_bootstrap_file() {
+        let server = TestServer::start_dev().await.unwrap();
+        assert!(server.bootstrap_token().is_err());
     }
 
     #[tokio::test]
