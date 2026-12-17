@@ -1,7 +1,8 @@
 //! Egide CLI - Command line interface.
 
 use std::collections::HashMap;
-use std::io::{self, BufRead, Write};
+use std::io::{self, BufRead, IsTerminal, Write};
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use anyhow::{bail, Context, Result};
@@ -56,7 +57,12 @@ enum OperatorCommands {
         /// Key threshold required to unseal
         #[arg(long, default_value = "3")]
         key_threshold: u8,
+        /// File holding the bootstrap token (or the `EGIDE_BOOTSTRAP_TOKEN` variable, or stdin)
+        #[arg(long)]
+        bootstrap_token_file: Option<PathBuf>,
     },
+    /// Print a freshly generated bootstrap token
+    BootstrapToken,
     /// Unseal the server
     Unseal {
         /// Unseal key (or read from stdin if not provided)
@@ -220,7 +226,7 @@ impl EgideClient {
         resp.json().await.context("Failed to parse response")
     }
 
-    async fn init(&self, shares: u8, threshold: u8) -> Result<InitResponse> {
+    async fn init(&self, bootstrap_token: &str, shares: u8, threshold: u8) -> Result<InitResponse> {
         let req = InitRequest {
             secret_shares: shares,
             secret_threshold: threshold,
@@ -229,6 +235,7 @@ impl EgideClient {
         let resp = self
             .client
             .post(self.url("/v1/sys/init"))
+            .bearer_auth(bootstrap_token)
             .json(&req)
             .send()
             .await
@@ -407,10 +414,62 @@ async fn cmd_status(client: &EgideClient) -> Result<()> {
     Ok(())
 }
 
-async fn cmd_operator_init(client: &EgideClient, shares: u8, threshold: u8) -> Result<()> {
+/// Prefix of every bootstrap token.
+const BOOTSTRAP_TOKEN_PREFIX: &str = "egb_";
+
+/// Generates a bootstrap token: the `egb_` prefix followed by 64 lowercase hex characters.
+fn generate_bootstrap_token() -> Result<String> {
+    let secret = egide_crypto::random::generate_token(32)
+        .map_err(|_| anyhow::anyhow!("Failed to generate a bootstrap token"))?;
+    Ok(format!("{BOOTSTRAP_TOKEN_PREFIX}{}", *secret))
+}
+
+/// Resolves the bootstrap token from, in order: a file, the environment value, then
+/// stdin (only when stdin is not a terminal). The result is trimmed and never empty.
+fn resolve_bootstrap_token(
+    file: Option<&Path>,
+    env_value: Option<String>,
+    stdin: &mut dyn BufRead,
+    stdin_is_terminal: bool,
+) -> Result<String> {
+    let raw = if let Some(path) = file {
+        std::fs::read_to_string(path).context("Failed to read the bootstrap token file")?
+    } else if let Some(value) = env_value {
+        value
+    } else if !stdin_is_terminal {
+        let mut line = String::new();
+        stdin
+            .read_line(&mut line)
+            .context("Failed to read the bootstrap token from stdin")?;
+        line
+    } else {
+        bail!(
+            "No bootstrap token provided: use --bootstrap-token-file, set EGIDE_BOOTSTRAP_TOKEN, \
+             or pipe the token on stdin"
+        );
+    };
+
+    let token = raw.trim();
+    if token.is_empty() {
+        bail!("The bootstrap token is empty");
+    }
+    Ok(token.to_string())
+}
+
+fn cmd_operator_bootstrap_token() -> Result<()> {
+    println!("{}", generate_bootstrap_token()?);
+    Ok(())
+}
+
+async fn cmd_operator_init(
+    client: &EgideClient,
+    bootstrap_token: &str,
+    shares: u8,
+    threshold: u8,
+) -> Result<()> {
     println!("Initializing Egide with {shares} shares, threshold {threshold}...");
 
-    let result = client.init(shares, threshold).await?;
+    let result = client.init(bootstrap_token, shares, threshold).await?;
 
     println!();
     println!("Egide initialized successfully!");
@@ -561,7 +620,17 @@ async fn main() -> Result<()> {
             OperatorCommands::Init {
                 key_shares,
                 key_threshold,
-            } => cmd_operator_init(&client, key_shares, key_threshold).await,
+                bootstrap_token_file,
+            } => {
+                let bootstrap_token = resolve_bootstrap_token(
+                    bootstrap_token_file.as_deref(),
+                    std::env::var("EGIDE_BOOTSTRAP_TOKEN").ok(),
+                    &mut io::stdin().lock(),
+                    io::stdin().is_terminal(),
+                )?;
+                cmd_operator_init(&client, &bootstrap_token, key_shares, key_threshold).await
+            },
+            OperatorCommands::BootstrapToken => cmd_operator_bootstrap_token(),
             OperatorCommands::Unseal { key } => cmd_operator_unseal(&client, key).await,
             OperatorCommands::Seal => cmd_operator_seal(&client).await,
         },
@@ -575,5 +644,87 @@ async fn main() -> Result<()> {
             SecretsCommands::Delete { path } => cmd_secrets_delete(&client, &path).await,
             SecretsCommands::List => cmd_secrets_list(&client).await,
         },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Cursor;
+
+    fn write_temp_file(name: &str, content: &str) -> std::path::PathBuf {
+        let path =
+            std::env::temp_dir().join(format!("egide-cli-test-{}-{name}", std::process::id()));
+        std::fs::write(&path, content).expect("write temp file");
+        path
+    }
+
+    #[test]
+    fn file_wins_over_env_and_stdin() {
+        let path = write_temp_file("file-wins", "from-file\n");
+        let mut stdin = Cursor::new(b"from-stdin\n".to_vec());
+        let token =
+            resolve_bootstrap_token(Some(&path), Some("from-env".into()), &mut stdin, false)
+                .expect("resolve");
+        let _ = std::fs::remove_file(&path);
+        assert_eq!(token, "from-file");
+    }
+
+    #[test]
+    fn env_wins_over_stdin() {
+        let mut stdin = Cursor::new(b"from-stdin\n".to_vec());
+        let token = resolve_bootstrap_token(None, Some("from-env".into()), &mut stdin, false)
+            .expect("resolve");
+        assert_eq!(token, "from-env");
+    }
+
+    #[test]
+    fn stdin_used_when_not_terminal() {
+        let mut stdin = Cursor::new(b"from-stdin\n".to_vec());
+        let token = resolve_bootstrap_token(None, None, &mut stdin, false).expect("resolve");
+        assert_eq!(token, "from-stdin");
+    }
+
+    #[test]
+    fn terminal_without_source_is_error_naming_all_sources() {
+        let mut stdin = Cursor::new(Vec::new());
+        let error = resolve_bootstrap_token(None, None, &mut stdin, true)
+            .expect_err("must fail")
+            .to_string();
+        assert!(error.contains("--bootstrap-token-file"));
+        assert!(error.contains("EGIDE_BOOTSTRAP_TOKEN"));
+        assert!(error.to_lowercase().contains("stdin"));
+    }
+
+    #[test]
+    fn whitespace_is_trimmed_and_empty_is_rejected() {
+        let mut stdin = Cursor::new(Vec::new());
+        let token = resolve_bootstrap_token(None, Some("  \tabc \n".into()), &mut stdin, false)
+            .expect("resolve");
+        assert_eq!(token, "abc");
+
+        let mut stdin = Cursor::new(Vec::new());
+        assert!(resolve_bootstrap_token(None, Some("   ".into()), &mut stdin, false).is_err());
+
+        let mut stdin = Cursor::new(b"\n".to_vec());
+        assert!(resolve_bootstrap_token(None, None, &mut stdin, false).is_err());
+
+        let path = write_temp_file("empty", "  \n");
+        let mut stdin = Cursor::new(Vec::new());
+        let result = resolve_bootstrap_token(Some(&path), None, &mut stdin, false);
+        let _ = std::fs::remove_file(&path);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn generated_bootstrap_token_has_valid_format_and_is_unique() {
+        let first = generate_bootstrap_token().expect("generate");
+        let second = generate_bootstrap_token().expect("generate");
+        assert_eq!(first.len(), 68);
+        assert!(first.starts_with("egb_"));
+        assert!(first[4..]
+            .chars()
+            .all(|c| matches!(c, '0'..='9' | 'a'..='f')));
+        assert_ne!(first, second);
     }
 }
