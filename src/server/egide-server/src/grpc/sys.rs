@@ -76,6 +76,12 @@ impl SysService for SysGrpc {
                 }
                 to_status(e)
             })?;
+        tracing::info!(
+            "Egide initialized with {} shares, threshold {}",
+            shares,
+            threshold
+        );
+        tracing::info!(transport = "grpc", "bootstrap token consumed");
         Ok(Response::new(InitResponse {
             root_token: view.root_token,
             shares_hex: view.shares_hex,

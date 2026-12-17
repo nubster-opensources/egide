@@ -297,6 +297,7 @@ pub async fn init_handler(
         req.secret_shares,
         req.secret_threshold
     );
+    tracing::info!(transport = "rest", "bootstrap token consumed");
 
     Ok(Json(InitResponse {
         root_token: view.root_token,
