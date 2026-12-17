@@ -43,8 +43,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   mode creates no token file.
 - Documentation and the bundled Compose files publish the REST port on the
   loopback interface only (`127.0.0.1:8200:8200`), and the systemd example
-  binds to `127.0.0.1`. Initialization is unauthenticated, so a fresh instance
-  must not be reachable from another host before it is initialized. The
+  binds to `127.0.0.1`. Traffic is cleartext until encrypted transport ships,
+  so a fresh instance should not be reachable from another host before it is
+  initialized, as defense in depth. The
   security model documents this bootstrap trust boundary, and `SECURITY.md`
   lists the controls that are not implemented yet instead of recommending them.
 - Roadmap reordered around a security-first sequence: 0.2.x fixes the shipped

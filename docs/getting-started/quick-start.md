@@ -26,7 +26,7 @@ First time only, initialize Egide to generate unseal keys. Initialization requir
 docker exec egide egide operator init --bootstrap-token-file /var/lib/egide/bootstrap-token
 ```
 
-Or pipe the token from the host (the CLI also reads `EGIDE_BOOTSTRAP_TOKEN`, and never accepts the token as a direct argument):
+Or pipe the token from the host, using the `egide` CLI installed on the host (the CLI also reads `EGIDE_BOOTSTRAP_TOKEN`, and never accepts the token as a direct argument):
 
 ```bash
 docker exec egide cat /var/lib/egide/bootstrap-token | egide operator init

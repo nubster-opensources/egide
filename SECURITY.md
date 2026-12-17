@@ -44,7 +44,7 @@ Out of scope:
 When deploying Egide:
 
 1. **Never run in dev mode in production** (release builds, including the published Docker image, refuse dev mode by design)
-2. **Initialize before you expose the instance**: initialization is unauthenticated, so keep a fresh instance reachable from the local host only until it is initialized and unsealed
+2. **Initialize before you expose the instance**: initialization requires a single-use bootstrap token, but traffic is still cleartext until encrypted transport ships, so keep a fresh instance reachable from the local host only until it is initialized and unsealed (defense in depth)
 3. **Terminate TLS in front of Egide**: the server does not terminate TLS itself yet
 4. **Keep the root token for administration only** and give each consuming service its own service token
 5. **Store unseal shares offline, with separate custodians**

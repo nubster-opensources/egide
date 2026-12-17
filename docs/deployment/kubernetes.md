@@ -83,9 +83,14 @@ spec:
               value: /var/lib/egide
             - name: EGIDE_BIND_ADDRESS
               value: 0.0.0.0:8200
+            - name: EGIDE_BOOTSTRAP_TOKEN_FILE
+              value: /etc/egide/bootstrap/token
           volumeMounts:
             - name: data
               mountPath: /var/lib/egide
+            - name: bootstrap-token
+              mountPath: /etc/egide/bootstrap
+              readOnly: true
           livenessProbe:
             httpGet:
               path: /v1/sys/health
@@ -109,7 +114,12 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: egide-data
+        - name: bootstrap-token
+          secret:
+            secretName: egide-bootstrap-token
 ```
+
+Create the `egide-bootstrap-token` Secret before applying this manifest (see [Initialize](#initialize)), otherwise the pod stays in `ContainerCreating`.
 
 > Run exactly one replica. `egide-server` stores its data in SQLite files on the mounted volume, so two pods must never share it: `replicas: 1` and the `Recreate` strategy guarantee that the old pod stops before the new one starts. Several replicas need a shared storage backend, which the server cannot select yet (see the [target deployment](../design/kubernetes.md)).
 
@@ -198,7 +208,7 @@ kubectl create secret generic egide-bootstrap-token -n egide \
   --from-literal=token="$(egide operator bootstrap-token)"
 ```
 
-Mount it into the pod and point the server at the file with `EGIDE_BOOTSTRAP_TOKEN_FILE=/etc/egide/bootstrap/token` (a read-only `secret` volume mounted at `/etc/egide/bootstrap`). The server never modifies that file, and ignores it once the instance is initialized.
+The Deployment above mounts it read-only at `/etc/egide/bootstrap` and points the server at it with `EGIDE_BOOTSTRAP_TOKEN_FILE=/etc/egide/bootstrap/token`. The server never modifies that file, and ignores it once the instance is initialized.
 
 Then initialize through a port-forward, from the operator workstation, before any `Ingress` exists:
 
