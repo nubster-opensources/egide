@@ -98,7 +98,9 @@ claim, poison or deny.
   storage writes, `LIKE` escaping, per-generation HKDF salt (see the
   [changelog](../../CHANGELOG.md)).
 - Explicit bootstrap credential: initialization no longer belongs to the first
-  caller ([#104](https://github.com/nubster-opensources/egide/issues/104)).
+  caller, it requires a single-use bootstrap token
+  ([#104](https://github.com/nubster-opensources/egide/issues/104), fix on the
+  development branch, unreleased).
 - Unseal shares can no longer be poisoned by an unauthenticated caller
   ([#107](https://github.com/nubster-opensources/egide/issues/107)).
 - Encrypted transport and safe listener defaults

@@ -17,9 +17,11 @@ Egide authenticates every API call with a bearer token: `Authorization: Bearer <
 Generated once during initialization and never shown again:
 
 ```bash
-egide operator init
+egide operator init --bootstrap-token-file <data_dir>/bootstrap-token
 # Output includes: Root Token: <hex-token>
 ```
+
+Initialization itself requires the single-use bootstrap token (`Authorization: Bearer egb_...` on `POST /v1/sys/init`), read from the server's data directory or supplied by the operator. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
 
 > **Warning**: The root token has unlimited privileges. There is no root token revocation or rotation endpoint today; provision service tokens for day-to-day application access and keep the root token for administrative operations only. See [Production Deployment](../guides/production.md).
 

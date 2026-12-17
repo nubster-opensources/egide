@@ -48,15 +48,15 @@ docker run -d --name egide \
   nubster/egide:latest
 ```
 
-Egide starts sealed. Initialize and unseal it with the CLI below, or directly against the REST API (`POST /v1/sys/init`, `POST /v1/sys/unseal`).
+Egide starts sealed. Initialize and unseal it with the CLI below, or directly against the REST API (`POST /v1/sys/init` with `Authorization: Bearer egb_...`, `POST /v1/sys/unseal`). The bootstrap token is written to `<data_dir>/bootstrap-token` (`/var/lib/egide/bootstrap-token` in the image); see the [bootstrap trust boundary](docs/security/model.md#bootstrap-trust-boundary).
 
-> **Initialize before you expose.** Initialization is unauthenticated: the first caller to reach a fresh instance receives the root token and every unseal share. The command above publishes the port on the loopback interface only. Initialize and unseal from the host first, then expose Egide through a TLS-terminating reverse proxy. See the [bootstrap trust boundary](docs/security/model.md#bootstrap-trust-boundary).
+> **Initialize before you expose.** Initialization requires a single-use bootstrap token, but traffic is still cleartext until encrypted transport ships, so keep the safe order as defense in depth. The command above publishes the port on the loopback interface only. Initialize and unseal from the host first, then expose Egide through a TLS-terminating reverse proxy. See the [bootstrap trust boundary](docs/security/model.md#bootstrap-trust-boundary).
 
 ### Using the CLI
 
 ```bash
-# Initialize and unseal
-egide operator init
+# Initialize and unseal (the bootstrap token is in the server data directory)
+docker exec egide egide operator init --bootstrap-token-file /var/lib/egide/bootstrap-token
 egide operator unseal
 
 # Store a secret

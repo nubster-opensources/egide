@@ -113,7 +113,7 @@ Breaking changes will increment the major version.
 |----------|------|-------------|
 | `GET /v1/sys/health` | none | Health check (always 200; seal state in the body) |
 | `GET /v1/sys/status` | none | Initialization and seal state |
-| `POST /v1/sys/init` | none (bootstrap) | Initialize Egide |
+| `POST /v1/sys/init` | bootstrap token (`Authorization: Bearer egb_...`) | Initialize Egide |
 | `POST /v1/sys/unseal` | none (share is the credential) | Submit one unseal share |
 | `POST /v1/sys/seal` | root | Seal Egide |
 

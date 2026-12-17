@@ -110,14 +110,45 @@ When sealed:
 
 ## Bootstrap Trust Boundary
 
-A fresh instance has no credentials yet, so `POST /v1/sys/init` (and its gRPC
-equivalent) is unauthenticated. The first caller that reaches an uninitialized
-instance receives the root token and every unseal share. Until initialization
-completes, network reachability is the only protection.
+A fresh instance has no credentials yet, so initialization is gated by a
+single-use **bootstrap token** (`egb_` followed by 64 lowercase hex characters).
+`POST /v1/sys/init` and its gRPC equivalent refuse any caller that does not
+present it as `Authorization: Bearer egb_...`: a missing or wrong token gets
+`401` (`UNAUTHENTICATED`) with `bootstrap token required`. The token is consumed
+by a successful initialization; a failed initialization keeps it valid.
+
+How the token reaches the operator:
+
+- By default, an uninitialized server writes a fresh token to
+  `<data_dir>/bootstrap-token` on every start (mode `0600` on Unix) and logs only
+  the path, never the token. After a restart before initialization, the previous
+  token is invalid: read the file again. On Windows the file inherits the ACL of
+  the data directory, and its hardening is tracked in
+  [issue #137](https://github.com/nubster-opensources/egide/issues/137).
+- With `EGIDE_BOOTSTRAP_TOKEN_FILE` (`--bootstrap-token-file`), the operator
+  supplies the file (Kubernetes `Secret`, secret manager). The server never
+  modifies it and refuses to start if its content is invalid or if it points at
+  the data directory's own `bootstrap-token` file. `egide operator bootstrap-token`
+  prints a fresh token for that purpose.
+- On an initialized instance the variable is ignored and any leftover token file
+  is deleted. Dev mode creates no token file.
+
+What the token protects against: a remote caller racing the legitimate operator
+to initialize a fresh instance and receiving the root token and every unseal
+share.
+
+What it does not protect against:
+
+- Anyone who can read the data directory can read the generated token. File
+  permissions on the data directory remain part of the trust boundary.
+- Traffic is still cleartext until encrypted transport ships
+  ([issue #135](https://github.com/nubster-opensources/egide/issues/135)): an
+  observer on the network path can read the token, and the root token and unseal
+  shares in the init response.
 
 `egide-server` binds to `0.0.0.0` by default, and the container image must
-listen on all container interfaces to be reachable at all. The safe exposure
-order is therefore an operator responsibility today:
+listen on all container interfaces to be reachable at all. As defense in depth,
+keep the safe exposure order:
 
 1. Start the server reachable from the local host only: publish the container
    port on the loopback interface (`-p 127.0.0.1:8200:8200`), or set
@@ -128,9 +159,9 @@ order is therefore an operator responsibility today:
 3. Only then expose Egide to its clients, through a TLS-terminating reverse
    proxy.
 
-This is a known limitation of the current release, not the intended design: an
-explicit bootstrap credential that a remote caller cannot claim is tracked in
-[issue #104](https://github.com/nubster-opensources/egide/issues/104).
+Unseal is unchanged by this control: an unauthenticated caller can still submit
+bad unseal shares until
+[issue #107](https://github.com/nubster-opensources/egide/issues/107) is fixed.
 
 ## Access Control
 

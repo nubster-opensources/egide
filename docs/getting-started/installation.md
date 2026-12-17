@@ -23,7 +23,7 @@ docker run -d \
 
 The published image is a release build. It always starts sealed and refuses dev mode by design: initialize and unseal it with the CLI or the REST API (see the [Quick Start](quick-start.md)).
 
-> **Initialize before you expose.** The examples on this page publish the port on the loopback interface only, because initialization is unauthenticated. Initialize and unseal from the host before exposing Egide to other machines. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
+> **Initialize before you expose.** The examples on this page publish the port on the loopback interface only, because traffic is still cleartext until encrypted transport ships and initialization requires a bootstrap token. Initialize and unseal from the host before exposing Egide to other machines. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
 
 ## Docker Compose
 

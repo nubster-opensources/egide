@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > `#[non_exhaustive]`) and an observable API surface change (`create_key`
 > rejects `chacha20-poly1305`). It must ship as `0.2.0`, not a patch release.
 
+### Security
+- Initialization requires a single-use bootstrap token (#104). Until now the
+  first caller to reach an uninitialized instance, on REST or gRPC, received the
+  root token and every unseal share. `POST /v1/sys/init` and gRPC `Init` now
+  refuse a missing or wrong token with `401` / `UNAUTHENTICATED`
+  (`bootstrap token required`). The token is never logged. It does not protect
+  against readers of the data directory, nor against cleartext traffic before
+  encrypted transport (#135), and unseal share poisoning (#107) is unchanged.
+
 ### Added
 - Storage: `egide_storage::pattern`, a public helper module exposing
   `escape_like_pattern` and `prefix_pattern`. Any backend or engine building a
@@ -23,6 +32,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in `docs/status.toml`.
 
 ### Changed
+- **Breaking for clients that call init directly:** initialization requires a
+  bootstrap token (`Authorization: Bearer egb_...`). By default the server
+  writes a fresh token to `<data_dir>/bootstrap-token` on every start while
+  uninitialized (mode `0600` on Unix; on Windows the file inherits the data
+  directory ACL, hardening tracked in #137), or reads the file named by
+  `EGIDE_BOOTSTRAP_TOKEN_FILE` / `--bootstrap-token-file`. `egide operator init`
+  reads the token from `--bootstrap-token-file`, `EGIDE_BOOTSTRAP_TOKEN` or
+  stdin, and the new `egide operator bootstrap-token` prints a fresh one. Dev
+  mode creates no token file.
 - Documentation and the bundled Compose files publish the REST port on the
   loopback interface only (`127.0.0.1:8200:8200`), and the systemd example
   binds to `127.0.0.1`. Initialization is unauthenticated, so a fresh instance

@@ -56,7 +56,7 @@ When deploying Egide:
 Egide is alpha software. The following controls are not implemented yet, so do
 not rely on them:
 
-- no bootstrap credential: the first caller to reach an uninitialized instance owns it;
+- the bootstrap token is readable by anyone who can read the data directory, and travels in cleartext until encrypted transport ships;
 - no server-side TLS: transport encryption depends on your reverse proxy;
 - no path-based policies: any valid service token can read and write every secret;
 - no tamper-evident audit log: request logs on stderr are the only trace.

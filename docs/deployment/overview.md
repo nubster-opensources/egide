@@ -25,7 +25,7 @@ docker run -d \
 
 The container starts sealed by design (release builds refuse dev mode); initialize and unseal it as shown in the [Quick Start](../getting-started/quick-start.md).
 
-> **Initialize before you expose.** Whatever the deployment method, initialization is unauthenticated: keep a fresh instance reachable from the local host only until it is initialized and unsealed. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
+> **Initialize before you expose.** Whatever the deployment method, initialization requires a single-use bootstrap token, but traffic is still cleartext until encrypted transport ships: keep a fresh instance reachable from the local host only until it is initialized and unsealed. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
 
 **Use case:** Development, testing, evaluation.
 

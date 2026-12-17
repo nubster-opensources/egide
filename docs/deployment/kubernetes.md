@@ -43,7 +43,7 @@ spec:
 
 ### Deployment
 
-> **Initialize before you expose.** Initialization is unauthenticated: the first caller to reach a fresh instance receives the root token and every unseal share. Apply a default-deny `NetworkPolicy` to the namespace and do not create an `Ingress` or a `LoadBalancer` Service until the instance is initialized and unsealed through `kubectl port-forward`. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
+> **Initialize before you expose.** Initialization requires a bootstrap token, but traffic is still cleartext until encrypted transport ships, so keep the safe exposure order as defense in depth. Apply a default-deny `NetworkPolicy` to the namespace and do not create an `Ingress` or a `LoadBalancer` Service until the instance is initialized and unsealed through `kubectl port-forward`. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
 
 ```yaml
 # deployment.yaml
@@ -191,12 +191,23 @@ Create the `Ingress` above, and widen this policy, only after initialization.
 
 ### Initialize
 
-Initialize through a port-forward, from the operator workstation, before any `Ingress` exists:
+Provide the bootstrap token as a `Secret`, so that it is known before the pod starts and survives restarts. Generate one with the CLI (or `echo "egb_$(openssl rand -hex 32)"`):
+
+```bash
+kubectl create secret generic egide-bootstrap-token -n egide \
+  --from-literal=token="$(egide operator bootstrap-token)"
+```
+
+Mount it into the pod and point the server at the file with `EGIDE_BOOTSTRAP_TOKEN_FILE=/etc/egide/bootstrap/token` (a read-only `secret` volume mounted at `/etc/egide/bootstrap`). The server never modifies that file, and ignores it once the instance is initialized.
+
+Then initialize through a port-forward, from the operator workstation, before any `Ingress` exists:
 
 ```bash
 kubectl port-forward -n egide svc/egide 8200:8200
-egide operator init
+kubectl get secret egide-bootstrap-token -n egide -o jsonpath='{.data.token}' | base64 -d | egide operator init
 ```
+
+Without `EGIDE_BOOTSTRAP_TOKEN_FILE`, the server writes a fresh token to `<data_dir>/bootstrap-token` instead, regenerated on every start until initialization.
 
 ### Unseal
 

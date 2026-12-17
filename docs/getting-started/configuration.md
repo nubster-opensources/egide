@@ -12,6 +12,7 @@ and no TOML (or other format) file is parsed anywhere in the codebase.
 | `--dev` | `EGIDE_DEV_MODE` | disabled | Enable development mode (auto-unseal) |
 | `--bind` | `EGIDE_BIND_ADDRESS` | `0.0.0.0:8200` | REST server bind address |
 | `--grpc-bind` | `EGIDE_GRPC_BIND` | `0.0.0.0:8201` | gRPC server bind address |
+| `--bootstrap-token-file` | `EGIDE_BOOTSTRAP_TOKEN_FILE` | none | File holding an operator-supplied bootstrap token (`egb_` + 64 lowercase hex). Without it, a fresh token is written to `<data_dir>/bootstrap-token` on every start until initialization. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary) |
 
 An explicit `--flag` always overrides the corresponding environment variable.
 
@@ -23,6 +24,7 @@ An explicit `--flag` always overrides the corresponding environment variable.
 |------|----------------------|---------|--------------|
 | `--addr` | `EGIDE_ADDR` | `http://localhost:8200` | Egide server address |
 | `--token` | `EGIDE_TOKEN` | none | Authentication token sent with requests |
+| `--bootstrap-token-file` (`operator init`) | `EGIDE_BOOTSTRAP_TOKEN` | none | Bootstrap token for `egide operator init`. Resolved from the file, then the variable, then stdin when it is not a terminal; never as a direct argument |
 
 Example:
 
