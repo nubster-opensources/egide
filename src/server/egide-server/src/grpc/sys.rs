@@ -50,6 +50,7 @@ impl SysService for SysGrpc {
     /// same defaults that the REST handler applies via `#[serde(default)]`:
     /// `shares` defaults to 5, `threshold` defaults to 3.
     async fn init(&self, request: Request<InitRequest>) -> Result<Response<InitResponse>, Status> {
+        let peer = request.remote_addr();
         let presented = PresentedBootstrapToken::new(
             request
                 .metadata()
@@ -69,7 +70,12 @@ impl SysService for SysGrpc {
             .state
             .init(&presented, shares, threshold)
             .await
-            .map_err(to_status)?;
+            .map_err(|e| {
+                if matches!(e, egide_api::ServiceError::Unauthenticated(_)) {
+                    tracing::warn!(transport = "grpc", peer = ?peer, "bootstrap init refused");
+                }
+                to_status(e)
+            })?;
         Ok(Response::new(InitResponse {
             root_token: view.root_token,
             shares_hex: view.shares_hex,

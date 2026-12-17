@@ -281,18 +281,15 @@ pub async fn init_handler(
         .await
         .map_err(|e| {
             use egide_api::ServiceError as E;
-            let status = match &e {
-                E::BadRequest(_) => StatusCode::BAD_REQUEST,
-                E::Forbidden(_) => StatusCode::FORBIDDEN,
-                E::Unauthenticated(_) => StatusCode::UNAUTHORIZED,
-                _ => StatusCode::INTERNAL_SERVER_ERROR,
+            let (status, error) = match e {
+                E::BadRequest(message) => (StatusCode::BAD_REQUEST, message),
+                E::Unauthenticated(message) => {
+                    tracing::warn!(transport = "rest", "bootstrap init refused");
+                    (StatusCode::UNAUTHORIZED, message)
+                },
+                other => (StatusCode::INTERNAL_SERVER_ERROR, other.to_string()),
             };
-            (
-                status,
-                Json(ErrorResponse {
-                    error: e.to_string(),
-                }),
-            )
+            (status, Json(ErrorResponse { error }))
         })?;
 
     tracing::info!(
