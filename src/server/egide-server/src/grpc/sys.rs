@@ -2,14 +2,14 @@
 //!
 //! Auth parity with REST:
 //! - `Status`  : no bearer required (open endpoint).
-//! - `Init`    : no bearer required; service uses a synthetic root [`AuthContext`].
+//! - `Init`    : the bootstrap token is the credential, read from the bearer.
 //! - `Unseal`  : no bearer required (the shares are the credential).
 //! - `Seal`    : bearer required; service layer enforces root privilege.
 
 use std::sync::Arc;
 
 use egide_api::ServiceContext;
-use egide_auth::AuthContext;
+use egide_auth::{bearer_token, PresentedBootstrapToken};
 use tonic::{Request, Response, Status};
 
 use egide_api::proto::{
@@ -44,12 +44,20 @@ impl SysService for SysGrpc {
         }))
     }
 
-    /// Initializes the vault. No authentication required; a synthetic root context is used.
+    /// Initializes the vault. The bootstrap token, presented as a bearer, is the credential.
     ///
     /// proto3 scalars default to 0 when omitted; normalize 0 values to the
     /// same defaults that the REST handler applies via `#[serde(default)]`:
     /// `shares` defaults to 5, `threshold` defaults to 3.
     async fn init(&self, request: Request<InitRequest>) -> Result<Response<InitResponse>, Status> {
+        let presented = PresentedBootstrapToken::new(
+            request
+                .metadata()
+                .get("authorization")
+                .and_then(|value| value.to_str().ok())
+                .and_then(bearer_token)
+                .unwrap_or_default(),
+        );
         let req = request.into_inner();
         let shares_raw = u8::try_from(req.shares)
             .map_err(|_| Status::invalid_argument("shares must fit in u8"))?;
@@ -59,7 +67,7 @@ impl SysService for SysGrpc {
         let threshold = if threshold_raw == 0 { 3 } else { threshold_raw };
         let view = self
             .state
-            .init(&AuthContext::root(), shares, threshold)
+            .init(&presented, shares, threshold)
             .await
             .map_err(to_status)?;
         Ok(Response::new(InitResponse {
@@ -98,7 +106,9 @@ mod tests {
 
     use egide_api::proto::sys_service_server::SysService;
 
-    use crate::grpc::tests_support::sealed_context;
+    use crate::grpc::tests_support::{
+        sealed_context, sealed_context_with_bootstrap, BOOTSTRAP_TOKEN,
+    };
 
     // ------------------------------------------------------------------
     // Helpers
@@ -107,6 +117,24 @@ mod tests {
     async fn fresh_svc() -> (tempfile::TempDir, SysGrpc) {
         let (tmp, ctx) = sealed_context().await;
         (tmp, SysGrpc { state: ctx })
+    }
+
+    async fn bootstrap_svc() -> (tempfile::TempDir, SysGrpc) {
+        let (tmp, ctx) = sealed_context_with_bootstrap().await;
+        (tmp, SysGrpc { state: ctx })
+    }
+
+    fn init_request(token: Option<&str>) -> Request<InitRequest> {
+        let mut request = Request::new(InitRequest {
+            shares: 5,
+            threshold: 3,
+        });
+        if let Some(token) = token {
+            request
+                .metadata_mut()
+                .insert("authorization", format!("Bearer {token}").parse().unwrap());
+        }
+        request
     }
 
     // ------------------------------------------------------------------
@@ -123,19 +151,29 @@ mod tests {
     }
 
     // ------------------------------------------------------------------
-    // Init: no auth; synthetic root applied by service layer
+    // Init: the bootstrap token is the credential
     // ------------------------------------------------------------------
 
     #[tokio::test]
+    async fn init_without_bearer_is_unauthenticated() {
+        let (_tmp, svc) = bootstrap_svc().await;
+        let err = svc.init(init_request(None)).await.unwrap_err();
+        assert_eq!(err.code(), tonic::Code::Unauthenticated);
+        assert_eq!(err.message(), "bootstrap token required");
+    }
+
+    #[tokio::test]
+    async fn init_with_wrong_bearer_is_unauthenticated() {
+        let (_tmp, svc) = bootstrap_svc().await;
+        let wrong = format!("egb_{}", "f".repeat(64));
+        let err = svc.init(init_request(Some(&wrong))).await.unwrap_err();
+        assert_eq!(err.code(), tonic::Code::Unauthenticated);
+    }
+
+    #[tokio::test]
     async fn init_with_valid_shares_succeeds() {
-        let (_tmp, svc) = fresh_svc().await;
-        let res = svc
-            .init(Request::new(InitRequest {
-                shares: 5,
-                threshold: 3,
-            }))
-            .await
-            .unwrap();
+        let (_tmp, svc) = bootstrap_svc().await;
+        let res = svc.init(init_request(Some(BOOTSTRAP_TOKEN))).await.unwrap();
         let body = res.into_inner();
         assert_ne!(body.root_token, "");
         assert_eq!(body.shares_hex.len(), 5);
@@ -147,13 +185,10 @@ mod tests {
 
     #[tokio::test]
     async fn unseal_invalid_share_returns_bad_request_or_internal() {
-        let (_tmp, svc) = fresh_svc().await;
+        let (_tmp, svc) = bootstrap_svc().await;
         // Initialize first so unseal has something to work with.
         let init_res = svc
-            .init(Request::new(InitRequest {
-                shares: 5,
-                threshold: 3,
-            }))
+            .init(init_request(Some(BOOTSTRAP_TOKEN)))
             .await
             .unwrap()
             .into_inner();

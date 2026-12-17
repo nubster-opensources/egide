@@ -26,7 +26,7 @@ use egide_auth::{
 use egide_seal::{SealManager, ShamirConfig};
 use egide_server::grpc;
 use egide_storage::StorageBackend;
-use tokio::sync::{oneshot, RwLock};
+use tokio::sync::{oneshot, Mutex, RwLock};
 use tonic::transport::Channel;
 use tonic::{Code, Request};
 
@@ -73,6 +73,7 @@ async fn unsealed_both() -> (tempfile::TempDir, Arc<ServiceContext>, axum::Route
         start_time: Instant::now(),
         version: "0.1.0-test",
         service_tokens: service_store,
+        bootstrap: Mutex::new(None),
     });
     ctx.ensure_transit_engine().await.expect("transit engine");
     ctx.ensure_secrets_engine().await.expect("secrets engine");
@@ -111,6 +112,7 @@ async fn sealed_both() -> (tempfile::TempDir, Arc<ServiceContext>, axum::Router,
         start_time: Instant::now(),
         version: "0.1.0-test",
         service_tokens: service_store,
+        bootstrap: Mutex::new(None),
     });
 
     let router = build_router(ctx.clone());

@@ -6,11 +6,12 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use egide_auth::{
-    AuthContext, AuthService, RootTokenBackend, ServiceTokenBackend, ServiceTokenStore,
+    AuthContext, AuthService, BootstrapCredential, BootstrapOrigin, RootTokenBackend,
+    ServiceTokenBackend, ServiceTokenStore,
 };
 use egide_seal::{SealManager, ShamirConfig};
 use egide_storage::StorageBackend;
-use tokio::sync::RwLock;
+use tokio::sync::{Mutex, RwLock};
 
 use egide_api::ServiceContext;
 
@@ -19,6 +20,24 @@ use egide_api::ServiceContext;
 /// Useful for testing open endpoints (Status, Init, Unseal) that operate
 /// before the vault is initialized.
 pub(crate) async fn sealed_context() -> (tempfile::TempDir, Arc<ServiceContext>) {
+    sealed_context_with(None).await
+}
+
+/// Bootstrap token known to the harness built by [`sealed_context_with_bootstrap`].
+pub(crate) const BOOTSTRAP_TOKEN: &str =
+    "egb_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+/// Builds an uninitialized, sealed [`ServiceContext`] holding a `Provided`
+/// bootstrap credential equal to [`BOOTSTRAP_TOKEN`].
+pub(crate) async fn sealed_context_with_bootstrap() -> (tempfile::TempDir, Arc<ServiceContext>) {
+    let credential = BootstrapCredential::from_token(BOOTSTRAP_TOKEN, BootstrapOrigin::Provided)
+        .expect("valid bootstrap token");
+    sealed_context_with(Some(credential)).await
+}
+
+async fn sealed_context_with(
+    bootstrap: Option<BootstrapCredential>,
+) -> (tempfile::TempDir, Arc<ServiceContext>) {
     let tmp = tempfile::TempDir::new().expect("tempdir");
     let seal_manager = SealManager::new(tmp.path()).await.expect("seal manager");
 
@@ -38,6 +57,7 @@ pub(crate) async fn sealed_context() -> (tempfile::TempDir, Arc<ServiceContext>)
         start_time: Instant::now(),
         version: "0.1.0-test",
         service_tokens: service_store,
+        bootstrap: Mutex::new(bootstrap),
     });
 
     (tmp, ctx)
@@ -79,6 +99,7 @@ pub(crate) async fn unsealed_context_with_token() -> (tempfile::TempDir, Arc<Ser
         start_time: Instant::now(),
         version: "0.1.0-test",
         service_tokens: service_store,
+        bootstrap: Mutex::new(None),
     });
 
     ctx.ensure_secrets_engine()

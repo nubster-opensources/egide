@@ -5,9 +5,12 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use tokio::sync::RwLock;
+use tokio::sync::{Mutex, RwLock};
 
-use egide_auth::{AuthService, RootTokenBackend, ServiceTokenBackend, ServiceTokenStore};
+use egide_auth::{
+    AuthService, BootstrapCredential, BootstrapOrigin, RootTokenBackend, ServiceTokenBackend,
+    ServiceTokenStore,
+};
 use egide_seal::{SealManager, ShamirConfig};
 use egide_storage::StorageBackend;
 
@@ -51,6 +54,7 @@ pub(crate) async fn unsealed_context() -> (tempfile::TempDir, Arc<ServiceContext
         start_time: Instant::now(),
         version: "0.1.0-test",
         service_tokens: service_store,
+        bootstrap: Mutex::new(None),
     });
 
     ctx.ensure_secrets_engine()
@@ -73,6 +77,23 @@ pub(crate) async fn unsealed_context() -> (tempfile::TempDir, Arc<ServiceContext
 /// Returns the [`tempfile::TempDir`] (must be held alive for the duration of the test)
 /// and an `Arc<ServiceContext>`.
 pub(crate) async fn uninitialized_context() -> (tempfile::TempDir, Arc<ServiceContext>) {
+    build_uninitialized_context(None).await
+}
+
+/// Builds an uninitialized [`ServiceContext`] holding a `Provided` bootstrap credential.
+///
+/// `token` must satisfy the bootstrap token format (`egb_` + 64 lowercase hex).
+pub(crate) async fn uninitialized_context_with_bootstrap(
+    token: &str,
+) -> (tempfile::TempDir, Arc<ServiceContext>) {
+    let credential = BootstrapCredential::from_token(token, BootstrapOrigin::Provided)
+        .expect("valid bootstrap token");
+    build_uninitialized_context(Some(credential)).await
+}
+
+async fn build_uninitialized_context(
+    bootstrap: Option<BootstrapCredential>,
+) -> (tempfile::TempDir, Arc<ServiceContext>) {
     let tmp = tempfile::TempDir::new().expect("tempdir");
     let seal_manager = SealManager::new(tmp.path()).await.expect("seal manager");
 
@@ -92,6 +113,7 @@ pub(crate) async fn uninitialized_context() -> (tempfile::TempDir, Arc<ServiceCo
         start_time: Instant::now(),
         version: "0.1.0-test",
         service_tokens: service_store,
+        bootstrap: Mutex::new(bootstrap),
     });
 
     (tmp, ctx)

@@ -8,7 +8,7 @@ use egide_server::{build_router, AppState, AuthService};
 use egide_storage::StorageBackend;
 use std::sync::Arc;
 use std::time::Instant;
-use tokio::sync::RwLock;
+use tokio::sync::{Mutex, RwLock};
 use tower::ServiceExt;
 
 /// Builds an initialized, unsealed router with transit + secrets engines ready.
@@ -43,6 +43,7 @@ async fn test_app() -> (tempfile::TempDir, axum::Router, String) {
         start_time: Instant::now(),
         version: "0.1.0",
         service_tokens: service_store,
+        bootstrap: Mutex::new(None),
     });
     state.ensure_transit_engine().await.expect("transit engine");
 
@@ -79,6 +80,7 @@ async fn test_app_sealed() -> (tempfile::TempDir, axum::Router, String) {
         start_time: Instant::now(),
         version: "0.1.0",
         service_tokens: service_store,
+        bootstrap: Mutex::new(None),
     });
 
     (tmp, build_router(state), root_token)

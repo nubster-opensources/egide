@@ -52,6 +52,7 @@ impl From<egide_api::ServiceError> for Problem {
             E::Conflict(detail) => Problem::new(S::CONFLICT, detail),
             E::BadRequest(m) => Problem::new(S::BAD_REQUEST, m),
             E::Forbidden(m) => Problem::new(S::FORBIDDEN, m),
+            E::Unauthenticated(m) => Problem::new(S::UNAUTHORIZED, m),
             E::Sealed => Problem::new(S::SERVICE_UNAVAILABLE, "Vault is sealed"),
             E::DecryptionFailed => Problem::new(S::BAD_REQUEST, "decryption failed"),
             E::Internal(m) => Problem::new(S::INTERNAL_SERVER_ERROR, m),
@@ -62,6 +63,15 @@ impl From<egide_api::ServiceError> for Problem {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn unauthenticated_maps_to_401() {
+        let p = Problem::from(egide_api::ServiceError::Unauthenticated(
+            "bootstrap token required".into(),
+        ));
+        assert_eq!(p.status, 401);
+        assert_eq!(p.detail, "bootstrap token required");
+    }
 
     #[test]
     fn carries_status_and_title() {

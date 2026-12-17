@@ -39,7 +39,7 @@ mod tests {
     use egide_auth::{AuthService, RootTokenBackend, ServiceTokenBackend, ServiceTokenStore};
     use egide_seal::{SealManager, ShamirConfig};
     use egide_storage::StorageBackend;
-    use tokio::sync::RwLock;
+    use tokio::sync::{Mutex, RwLock};
     use tonic::Code;
 
     /// Builds a minimal `ServiceContext` with root-token + service-token auth.
@@ -79,6 +79,7 @@ mod tests {
             start_time: Instant::now(),
             version: "0.1.0-test",
             service_tokens: service_store,
+            bootstrap: Mutex::new(None),
         });
 
         (tmp, ctx, root_token)

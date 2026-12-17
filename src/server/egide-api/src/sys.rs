@@ -1,6 +1,6 @@
 //! System domain service methods: status, init, unseal, seal.
 
-use egide_auth::AuthContext;
+use egide_auth::{AuthContext, PresentedBootstrapToken};
 use egide_seal::{SealError, SealStatus, ShamirConfig, Share};
 
 use crate::{ServiceContext, ServiceError};
@@ -58,28 +58,42 @@ impl ServiceContext {
 
     /// Initializes the vault by generating Shamir shares and a root token.
     ///
-    /// Requires a root [`AuthContext`]; returns [`ServiceError::Forbidden`] otherwise.
+    /// Requires the single-use bootstrap token. Verification, initialization and token
+    /// consumption happen in one critical section under the seal write lock.
+    ///
     /// Returns [`ServiceError::BadRequest`] if the vault is already initialized or if
-    /// the Shamir configuration is invalid (e.g. threshold is 0, or shares < threshold).
+    /// the Shamir configuration is invalid (e.g. threshold is 0, or shares < threshold);
+    /// in the latter case the bootstrap token stays valid for a retry.
+    /// Returns [`ServiceError::Unauthenticated`] if no bootstrap credential is held or
+    /// the presented token does not match it.
     pub async fn init(
         &self,
-        ctx: &AuthContext,
+        presented: &PresentedBootstrapToken,
         shares: u8,
         threshold: u8,
     ) -> Result<InitView, ServiceError> {
         use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
-        if !ctx.is_root() {
-            return Err(ServiceError::Forbidden("init requires root".into()));
-        }
         let config = ShamirConfig { shares, threshold };
         let mut seal = self.seal.write().await;
         if seal.status() != SealStatus::Uninitialized {
             return Err(ServiceError::BadRequest("already initialized".into()));
         }
+        let mut bootstrap = self.bootstrap.lock().await;
+        if !bootstrap
+            .as_ref()
+            .is_some_and(|credential| credential.matches(presented))
+        {
+            return Err(ServiceError::Unauthenticated(
+                "bootstrap token required".into(),
+            ));
+        }
         let res = seal.initialize(config).await.map_err(|e| match e {
             SealError::InvalidConfig(msg) => ServiceError::BadRequest(msg),
             other => ServiceError::Internal(other.to_string()),
         })?;
+        if let Some(credential) = bootstrap.take() {
+            credential.consume();
+        }
         Ok(InitView {
             root_token: res.root_token,
             shares_hex: res.shares.iter().map(egide_seal::Share::to_hex).collect(),
@@ -154,7 +168,9 @@ mod tests {
     use super::*;
     use egide_auth::{AuthContext, AuthMethod};
 
-    use crate::test_support::{uninitialized_context, unsealed_context};
+    use crate::test_support::{
+        uninitialized_context, uninitialized_context_with_bootstrap, unsealed_context,
+    };
 
     #[tokio::test]
     async fn status_reports_unsealed() {
@@ -189,42 +205,90 @@ mod tests {
         assert!(s.sealed, "vault should be sealed after seal()");
     }
 
-    #[tokio::test]
-    async fn init_requires_root() {
-        let (_t, c) = unsealed_context().await;
-        let non_root = AuthContext {
-            account_id: "x".into(),
-            email: None,
-            display_name: None,
-            auth_method: AuthMethod::ServiceToken,
-            expires_at: None,
-        };
-        let err = c.init(&non_root, 5, 3).await.unwrap_err();
-        assert!(
-            matches!(err, ServiceError::Forbidden(_)),
-            "expected Forbidden, got {err:?}"
-        );
-    }
+    const TOKEN_A: &str = "egb_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    const TOKEN_B: &str = "egb_fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210";
 
     #[tokio::test]
-    async fn init_already_initialized_returns_bad_request() {
-        let (_t, c) = unsealed_context().await;
-        let err = c.init(&AuthContext::root(), 5, 3).await.unwrap_err();
-        assert!(
-            matches!(err, ServiceError::BadRequest(_)),
-            "expected BadRequest, got {err:?}"
-        );
-    }
-
-    #[tokio::test]
-    async fn init_with_invalid_config_is_bad_request() {
-        // threshold=0 is rejected by ShamirConfig::validate() as InvalidConfig.
-        // Must return BadRequest (400), not Internal (500), on both transports.
+    async fn init_without_credential_is_unauthenticated() {
         let (_t, c) = uninitialized_context().await;
-        let err = c.init(&AuthContext::root(), 0, 0).await.unwrap_err();
+        let err = c
+            .init(&PresentedBootstrapToken::new(TOKEN_A), 5, 3)
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(&err, ServiceError::Unauthenticated(m) if m == "bootstrap token required"),
+            "expected Unauthenticated, got {err:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn init_with_wrong_token_is_unauthenticated_and_leaves_vault_uninitialized() {
+        let (_t, c) = uninitialized_context_with_bootstrap(TOKEN_A).await;
+        let err = c
+            .init(&PresentedBootstrapToken::new(TOKEN_B), 5, 3)
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(err, ServiceError::Unauthenticated(_)),
+            "expected Unauthenticated, got {err:?}"
+        );
+        assert!(
+            !c.status().await.initialized,
+            "vault must stay uninitialized"
+        );
+    }
+
+    #[tokio::test]
+    async fn init_with_right_token_succeeds_and_consumes() {
+        let (_t, c) = uninitialized_context_with_bootstrap(TOKEN_A).await;
+        let view = c
+            .init(&PresentedBootstrapToken::new(TOKEN_A), 5, 3)
+            .await
+            .expect("init");
+        assert_eq!(view.shares_hex.len(), 5);
+        assert_ne!(view.root_token, "");
+        assert!(c.bootstrap.lock().await.is_none(), "credential consumed");
+    }
+
+    #[tokio::test]
+    async fn replay_after_success_is_already_initialized() {
+        let (_t, c) = uninitialized_context_with_bootstrap(TOKEN_A).await;
+        c.init(&PresentedBootstrapToken::new(TOKEN_A), 5, 3)
+            .await
+            .expect("init");
+        let err = c
+            .init(&PresentedBootstrapToken::new(TOKEN_A), 5, 3)
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(&err, ServiceError::BadRequest(m) if m.contains("already initialized")),
+            "expected already initialized, got {err:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn invalid_config_keeps_token_for_retry() {
+        // threshold=0 is rejected as InvalidConfig and must map to BadRequest (400).
+        let (_t, c) = uninitialized_context_with_bootstrap(TOKEN_A).await;
+        let right = PresentedBootstrapToken::new(TOKEN_A);
+        let err = c.init(&right, 0, 0).await.unwrap_err();
         assert!(
             matches!(err, ServiceError::BadRequest(_)),
             "expected BadRequest for invalid Shamir config, got {err:?}"
+        );
+        c.init(&right, 5, 3).await.expect("retry with same token");
+    }
+
+    #[tokio::test]
+    async fn already_initialized_wins_over_bad_token() {
+        let (_t, c) = unsealed_context().await;
+        let err = c
+            .init(&PresentedBootstrapToken::new(TOKEN_B), 5, 3)
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(err, ServiceError::BadRequest(_)),
+            "expected BadRequest, got {err:?}"
         );
     }
 }

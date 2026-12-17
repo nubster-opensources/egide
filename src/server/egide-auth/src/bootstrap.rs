@@ -127,10 +127,10 @@ impl std::fmt::Debug for BootstrapCredential {
 pub struct PresentedBootstrapToken(Zeroizing<String>);
 
 impl PresentedBootstrapToken {
-    /// Wraps the raw presented value.
+    /// Wraps the raw presented value, trimming surrounding whitespace.
     #[must_use]
     pub fn new(value: &str) -> Self {
-        Self(Zeroizing::new(value.to_owned()))
+        Self(Zeroizing::new(value.trim().to_owned()))
     }
 }
 
@@ -163,6 +163,14 @@ mod tests {
         let a = generate_bootstrap_token().expect("test setup");
         let b = generate_bootstrap_token().expect("test setup");
         assert_ne!(*a, *b);
+    }
+
+    #[test]
+    fn presented_token_is_trimmed() {
+        let t = token();
+        let cred =
+            BootstrapCredential::from_token(&t, BootstrapOrigin::Provided).expect("test setup");
+        assert!(cred.matches(&PresentedBootstrapToken::new(&format!("  {t}\r\n"))));
     }
 
     #[test]

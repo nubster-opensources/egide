@@ -14,6 +14,7 @@ pub fn to_status(e: ServiceError) -> Status {
         ServiceError::Conflict(detail) => Status::already_exists(detail),
         ServiceError::BadRequest(m) => Status::invalid_argument(m),
         ServiceError::Forbidden(m) => Status::permission_denied(m),
+        ServiceError::Unauthenticated(m) => Status::unauthenticated(m),
         ServiceError::Sealed => Status::unavailable("vault is sealed"),
         ServiceError::DecryptionFailed => Status::invalid_argument("decryption failed"),
         ServiceError::Internal(m) => Status::internal(m),
@@ -48,6 +49,15 @@ mod tests {
     fn forbidden_maps_to_permission_denied() {
         let s = to_status(ServiceError::Forbidden("root required".into()));
         assert_eq!(s.code(), Code::PermissionDenied);
+    }
+
+    #[test]
+    fn unauthenticated_maps_to_unauthenticated_code() {
+        let s = to_status(ServiceError::Unauthenticated(
+            "bootstrap token required".into(),
+        ));
+        assert_eq!(s.code(), Code::Unauthenticated);
+        assert_eq!(s.message(), "bootstrap token required");
     }
 
     #[test]

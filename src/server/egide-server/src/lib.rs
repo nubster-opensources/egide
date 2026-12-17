@@ -14,20 +14,21 @@ use std::time::Instant;
 
 use axum::{
     extract::{FromRequestParts, State},
-    http::{request::Parts, StatusCode},
+    http::{header::AUTHORIZATION, request::Parts, HeaderMap, StatusCode},
     routing::{delete, get, post},
     Json, Router,
 };
 use clap::Parser;
 use serde::{Deserialize, Serialize};
-use tokio::sync::RwLock;
+use tokio::sync::{Mutex, RwLock};
 use tower_http::trace::TraceLayer;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 pub use egide_api::ServiceContext as AppState;
 pub use egide_auth::AuthService;
 use egide_auth::{
-    AuthContext, AuthError, RootTokenBackend, ServiceTokenBackend, ServiceTokenStore,
+    bearer_token, AuthContext, AuthError, PresentedBootstrapToken, RootTokenBackend,
+    ServiceTokenBackend, ServiceTokenStore,
 };
 use egide_seal::SealManager;
 
@@ -255,25 +256,29 @@ pub async fn status_handler(State(state): State<Arc<AppState>>) -> Json<StatusRe
 
 /// Handles POST `/v1/sys/init`.
 ///
-/// Init is a bootstrap operation: no bearer token is required. The service layer
-/// enforces that init can only succeed when the vault is not yet initialized.
+/// Init is a bootstrap operation: the single-use bootstrap token, presented as a
+/// bearer, is the credential. The service layer verifies and consumes it.
 pub async fn init_handler(
     State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
     Json(req): Json<InitRequest>,
 ) -> Result<Json<InitResponse>, (StatusCode, Json<ErrorResponse>)> {
-    // Bootstrap context: init is open to any caller (the shares are the credential).
+    let presented = PresentedBootstrapToken::new(
+        headers
+            .get(AUTHORIZATION)
+            .and_then(|value| value.to_str().ok())
+            .and_then(bearer_token)
+            .unwrap_or_default(),
+    );
     let view = state
-        .init(
-            &AuthContext::root(),
-            req.secret_shares,
-            req.secret_threshold,
-        )
+        .init(&presented, req.secret_shares, req.secret_threshold)
         .await
         .map_err(|e| {
             use egide_api::ServiceError as E;
             let status = match &e {
                 E::BadRequest(_) => StatusCode::BAD_REQUEST,
                 E::Forbidden(_) => StatusCode::FORBIDDEN,
+                E::Unauthenticated(_) => StatusCode::UNAUTHORIZED,
                 _ => StatusCode::INTERNAL_SERVER_ERROR,
             };
             (
@@ -306,6 +311,7 @@ pub async fn unseal_handler(
         use egide_api::ServiceError as E;
         let status = match &e {
             E::BadRequest(_) => StatusCode::BAD_REQUEST,
+            E::Unauthenticated(_) => StatusCode::UNAUTHORIZED,
             _ => StatusCode::INTERNAL_SERVER_ERROR,
         };
         (
@@ -637,6 +643,7 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
         start_time: Instant::now(),
         version: env!("CARGO_PKG_VERSION"),
         service_tokens: service_store,
+        bootstrap: Mutex::new(None),
     });
 
     // If already unsealed (dev mode), initialize the engines.
