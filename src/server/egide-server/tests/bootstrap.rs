@@ -163,7 +163,7 @@ async fn rest_race_only_the_token_holder_initializes() {
         match status {
             StatusCode::OK => successes.push(index),
             StatusCode::UNAUTHORIZED => {
-                assert_eq!(error_message(&body), "bootstrap token required")
+                assert_eq!(error_message(&body), "bootstrap token required");
             },
             StatusCode::BAD_REQUEST => assert!(body.contains("already initialized")),
             other => panic!("unexpected status {other}: {body}"),
