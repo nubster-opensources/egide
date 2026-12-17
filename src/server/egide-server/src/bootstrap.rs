@@ -17,7 +17,8 @@ const TEMPORARY_SUFFIX: &str = ".tmp";
 
 /// Prepares the bootstrap credential for this startup.
 ///
-/// * Initialized instance: removes any leftover generated token file and
+/// * Initialized instance: removes any leftover generated token file
+///   (best-effort: a failed removal is logged and never blocks startup) and
 ///   returns `None`; `provided_path` is never read.
 /// * Uninitialized with `provided_path`: loads and validates that file; it is
 ///   never modified or deleted.
@@ -37,8 +38,14 @@ pub fn prepare_bootstrap_credential(
     let temporary_path = data_dir.join(format!("{BOOTSTRAP_TOKEN_FILE_NAME}{TEMPORARY_SUFFIX}"));
 
     if is_initialized {
-        remove_leftover(&final_path, true)?;
-        remove_leftover(&temporary_path, false)?;
+        for (path, should_warn) in [(&final_path, true), (&temporary_path, false)] {
+            if remove_leftover(path, should_warn).is_err() {
+                tracing::warn!(
+                    "Could not remove leftover bootstrap file {}; continuing startup",
+                    path.display()
+                );
+            }
+        }
         return Ok(None);
     }
 
@@ -231,6 +238,15 @@ mod tests {
         let result =
             prepare_bootstrap_credential(dir.path(), Some(&missing), true).expect("prepare");
         assert!(result.is_none());
+    }
+
+    #[test]
+    fn initialized_instance_starts_even_if_leftover_cannot_be_removed() {
+        let dir = TempDir::new().expect("tempdir");
+        std::fs::create_dir(token_path(&dir)).expect("mkdir final");
+        std::fs::create_dir(dir.path().join("bootstrap-token.tmp")).expect("mkdir tmp");
+        let outcome = prepare_bootstrap_credential(dir.path(), None, true);
+        assert!(outcome.expect("startup must not fail").is_none());
     }
 
     #[test]
