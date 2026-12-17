@@ -48,9 +48,7 @@ impl FromRequestParts<Arc<AppState>> for Authenticated {
             .headers
             .get(axum::http::header::AUTHORIZATION)
             .and_then(|v| v.to_str().ok())
-            .and_then(|h| h.strip_prefix("Bearer "))
-            .map(str::trim)
-            .filter(|t| !t.is_empty())
+            .and_then(egide_auth::bearer_token)
             .ok_or_else(|| Problem::new(StatusCode::UNAUTHORIZED, "missing bearer token"))?;
 
         let ctx = state.auth.validate(token).await.map_err(|e| {

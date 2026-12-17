@@ -21,9 +21,7 @@ pub async fn authenticate<T>(
         .metadata()
         .get("authorization")
         .and_then(|v| v.to_str().ok())
-        .and_then(|h| h.strip_prefix("Bearer "))
-        .map(str::trim)
-        .filter(|t| !t.is_empty())
+        .and_then(egide_auth::bearer_token)
         .ok_or_else(|| Status::unauthenticated("missing bearer token"))?;
     ctx.auth
         .validate(token)

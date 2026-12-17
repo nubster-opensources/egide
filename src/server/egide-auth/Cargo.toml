@@ -36,6 +36,8 @@ sha2 = { workspace = true }
 hex = "0.4"
 subtle = "2.6"
 rand = { workspace = true }
+zeroize = { workspace = true }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+tempfile = "3"
