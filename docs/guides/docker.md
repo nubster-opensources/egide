@@ -12,7 +12,7 @@ docker run -d \
   nubster/egide:latest
 ```
 
-> **Initialize before you expose.** The examples on this page publish the port on the loopback interface only, because initialization is unauthenticated. Initialize and unseal from the host before exposing Egide to other machines. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
+> **Initialize before you expose.** The examples on this page publish the port on the loopback interface only, because traffic is still cleartext until encrypted transport ships and initialization requires a bootstrap token. Initialize and unseal from the host before exposing Egide to other machines. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
 
 ## Docker Compose
 
@@ -42,10 +42,10 @@ Start:
 docker compose up -d
 ```
 
-The container starts sealed. Initialize and unseal it once:
+The container starts sealed. Initialize and unseal it once. Initialization needs the bootstrap token that the server writes to `/var/lib/egide/bootstrap-token` (regenerated on every start until initialization):
 
 ```bash
-docker compose exec egide egide operator init
+docker compose exec egide egide operator init --bootstrap-token-file /var/lib/egide/bootstrap-token
 docker compose exec egide egide operator unseal
 ```
 
@@ -178,7 +178,7 @@ docker compose up -d
 2. Initialize:
 
 ```bash
-docker exec -it egide egide operator init
+docker exec -it egide egide operator init --bootstrap-token-file /var/lib/egide/bootstrap-token
 ```
 
 3. Save the unseal keys and root token securely.

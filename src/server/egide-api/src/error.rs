@@ -21,6 +21,9 @@ pub enum ServiceError {
     /// Caller lacks the required privilege (root).
     #[error("forbidden: {0}")]
     Forbidden(String),
+    /// Caller did not present a valid credential.
+    #[error("unauthenticated: {0}")]
+    Unauthenticated(String),
     /// Vault is sealed; the required engine is unavailable.
     #[error("sealed")]
     Sealed,

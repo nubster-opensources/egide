@@ -21,9 +21,7 @@ pub async fn authenticate<T>(
         .metadata()
         .get("authorization")
         .and_then(|v| v.to_str().ok())
-        .and_then(|h| h.strip_prefix("Bearer "))
-        .map(str::trim)
-        .filter(|t| !t.is_empty())
+        .and_then(egide_auth::bearer_token)
         .ok_or_else(|| Status::unauthenticated("missing bearer token"))?;
     ctx.auth
         .validate(token)
@@ -41,7 +39,7 @@ mod tests {
     use egide_auth::{AuthService, RootTokenBackend, ServiceTokenBackend, ServiceTokenStore};
     use egide_seal::{SealManager, ShamirConfig};
     use egide_storage::StorageBackend;
-    use tokio::sync::RwLock;
+    use tokio::sync::{Mutex, RwLock};
     use tonic::Code;
 
     /// Builds a minimal `ServiceContext` with root-token + service-token auth.
@@ -81,6 +79,7 @@ mod tests {
             start_time: Instant::now(),
             version: "0.1.0-test",
             service_tokens: service_store,
+            bootstrap: Mutex::new(None),
         });
 
         (tmp, ctx, root_token)

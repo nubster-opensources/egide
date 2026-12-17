@@ -14,17 +14,25 @@ docker run -d \
   nubster/egide:latest
 ```
 
-> **Initialize before you expose.** Initialization is unauthenticated: the first caller to reach a fresh instance receives the root token and every unseal share. The command above publishes the port on the loopback interface only. Complete steps 2 and 3 from this host before exposing Egide to any other machine. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
+> **Initialize before you expose.** Initialization requires a single-use bootstrap token, but traffic is still cleartext until encrypted transport ships, so the safe order stays recommended as defense in depth. The command above publishes the port on the loopback interface only. Complete steps 2 and 3 from this host before exposing Egide to any other machine. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
 
 > Dev mode is a development convenience for contributors running a debug build locally, not something available on this image. It stores the master key in cleartext and needs an explicit `EGIDE_UNSAFE_DEV_MODE=1` opt-in even then: `EGIDE_UNSAFE_DEV_MODE=1 cargo run -p egide-server -- --dev`. See [Installation](installation.md#build-from-source) for building from source.
 
 ## 2. Initialize Egide
 
-First time only, initialize Egide to generate unseal keys:
+First time only, initialize Egide to generate unseal keys. Initialization requires the bootstrap token that the server wrote to its data directory (`/var/lib/egide/bootstrap-token` in the container). The server writes a new token on every start until the instance is initialized, so read the file again after a restart.
 
 ```bash
-egide operator init
+docker exec egide egide operator init --bootstrap-token-file /var/lib/egide/bootstrap-token
 ```
+
+Or pipe the token from the host, using the `egide` CLI installed on the host (the CLI also reads `EGIDE_BOOTSTRAP_TOKEN`, and never accepts the token as a direct argument):
+
+```bash
+docker exec egide cat /var/lib/egide/bootstrap-token | egide operator init
+```
+
+Without the token, the server answers `401` with `bootstrap token required`.
 
 This outputs:
 

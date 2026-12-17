@@ -26,7 +26,7 @@ use egide_auth::{
 use egide_seal::{SealManager, ShamirConfig};
 use egide_server::grpc;
 use egide_storage::StorageBackend;
-use tokio::sync::{oneshot, RwLock};
+use tokio::sync::{oneshot, Mutex, RwLock};
 use tonic::transport::Channel;
 use tonic::{Code, Request};
 
@@ -73,6 +73,7 @@ async fn unsealed_both() -> (tempfile::TempDir, Arc<ServiceContext>, axum::Route
         start_time: Instant::now(),
         version: "0.1.0-test",
         service_tokens: service_store,
+        bootstrap: Mutex::new(None),
     });
     ctx.ensure_transit_engine().await.expect("transit engine");
     ctx.ensure_secrets_engine().await.expect("secrets engine");
@@ -111,6 +112,7 @@ async fn sealed_both() -> (tempfile::TempDir, Arc<ServiceContext>, axum::Router,
         start_time: Instant::now(),
         version: "0.1.0-test",
         service_tokens: service_store,
+        bootstrap: Mutex::new(None),
     });
 
     let router = build_router(ctx.clone());
@@ -793,6 +795,95 @@ async fn health_check_and_reflection_reachable() {
     // the absence of Unimplemented on the health endpoint already confirm the
     // reflection service is wired. Full ListServices would require a
     // tonic-reflection client crate not currently in dev-deps.
+
+    tx.send(()).ok();
+}
+
+// ---------------------------------------------------------------------------
+// Pivot: init without bootstrap token -> REST 401 / gRPC Unauthenticated
+// ---------------------------------------------------------------------------
+
+/// Builds an uninitialized context holding a known bootstrap credential.
+async fn uninitialized_with_bootstrap() -> (tempfile::TempDir, Arc<ServiceContext>, axum::Router) {
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let seal_manager = SealManager::new(tmp.path()).await.expect("seal manager");
+    let storage: Arc<dyn StorageBackend> = Arc::new(seal_manager.storage());
+    let service_store = ServiceTokenStore::new(storage);
+    let auth = AuthService::new(vec![
+        Box::new(RootTokenBackend::new(Arc::new(seal_manager.storage()))),
+        Box::new(ServiceTokenBackend::new(service_store.clone())),
+    ]);
+    let credential = egide_auth::BootstrapCredential::from_token(
+        &format!("egb_{}", "ab".repeat(32)),
+        egide_auth::BootstrapOrigin::Provided,
+    )
+    .expect("valid bootstrap token");
+    let ctx = Arc::new(ServiceContext {
+        auth,
+        seal: RwLock::new(seal_manager),
+        secrets: RwLock::new(None),
+        transit: RwLock::new(None),
+        data_dir: PathBuf::from(tmp.path()),
+        start_time: Instant::now(),
+        version: "0.1.0-test",
+        service_tokens: service_store,
+        bootstrap: Mutex::new(Some(credential)),
+    });
+    let router = build_router(ctx.clone());
+    (tmp, ctx, router)
+}
+
+#[tokio::test]
+async fn init_without_token_is_rejected_on_both_transports() {
+    let (_tmp, ctx, router) = uninitialized_with_bootstrap().await;
+    let (addr, tx) = spawn_grpc(ctx).await;
+    let ch = wait_for_grpc(addr).await;
+    let mut sys = SysServiceClient::new(ch);
+
+    let err = tokio::time::timeout(
+        Duration::from_secs(5),
+        sys.init(Request::new(egide_api::proto::InitRequest {
+            shares: 0,
+            threshold: 0,
+        })),
+    )
+    .await
+    .expect("no timeout")
+    .unwrap_err();
+    assert_eq!(
+        err.code(),
+        Code::Unauthenticated,
+        "gRPC: expected UNAUTHENTICATED"
+    );
+
+    let response = router
+        .oneshot(
+            HttpRequest::builder()
+                .method("POST")
+                .uri("/v1/sys/init")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from("{}"))
+                .expect("request"),
+        )
+        .await
+        .expect("oneshot");
+    assert_eq!(
+        response.status(),
+        StatusCode::UNAUTHORIZED,
+        "REST: expected 401"
+    );
+    let bytes = to_bytes(response.into_body(), usize::MAX)
+        .await
+        .expect("body");
+    let json: serde_json::Value = serde_json::from_slice(&bytes).expect("json body");
+
+    assert_eq!(json["error"], "bootstrap token required");
+    assert_eq!(err.message(), "bootstrap token required");
+    assert_eq!(
+        json["error"],
+        err.message(),
+        "identical message on both transports"
+    );
 
     tx.send(()).ok();
 }

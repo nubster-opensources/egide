@@ -46,11 +46,18 @@ No authentication required.
 
 ## Initialize
 
-Initialize a new Egide instance. This is a bootstrap operation: no token is required (the generated shares and root token are the credentials).
+Initialize a new Egide instance. This is a bootstrap operation: it requires the single-use bootstrap token as a Bearer credential (see [Bootstrap token](#bootstrap-token) below). The generated shares and root token are the credentials returned.
 
 ```http
 POST /v1/sys/init
+Authorization: Bearer egb_<64 lowercase hex characters>
 ```
+
+### Bootstrap token
+
+The token is `egb_` followed by 64 lowercase hex characters. By default the server writes it to `<data_dir>/bootstrap-token` (`/var/lib/egide/bootstrap-token` in the container image) on every start while the instance is uninitialized, so re-read the file after a restart. An operator can supply the file instead with `EGIDE_BOOTSTRAP_TOKEN_FILE`. The token is consumed by a successful initialization; a failed one keeps it valid. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
+
+A missing or wrong token returns `401` (gRPC `UNAUTHENTICATED`) with the message `bootstrap token required`. An already initialized instance returns `400` (gRPC `INVALID_ARGUMENT`) with `already initialized`.
 
 ### Request
 

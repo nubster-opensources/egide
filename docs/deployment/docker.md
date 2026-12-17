@@ -15,13 +15,15 @@ docker run -d \
   nubster/egide:latest
 ```
 
-> **Initialize before you expose.** The examples on this page publish the port on the loopback interface only, because initialization is unauthenticated: the first caller to reach a fresh instance receives the root token and every unseal share. Initialize and unseal from the host, then expose Egide through a TLS-terminating reverse proxy. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
+> **Initialize before you expose.** The examples on this page publish the port on the loopback interface only, because traffic is still cleartext until encrypted transport ships, so keep the safe exposure order as defense in depth even though initialization requires a bootstrap token. Initialize and unseal from the host, then expose Egide through a TLS-terminating reverse proxy. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
 
 ### Initialize and Unseal
 
 ```bash
-# Initialize (first time only)
-docker exec egide egide operator init
+# Initialize (first time only). The token is regenerated on every start until
+# the instance is initialized: read the file again after a restart.
+docker exec egide cat /var/lib/egide/bootstrap-token
+docker exec egide egide operator init --bootstrap-token-file /var/lib/egide/bootstrap-token
 
 # Unseal (after every restart)
 docker exec egide egide operator unseal

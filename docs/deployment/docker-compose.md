@@ -4,7 +4,7 @@ Production-ready deployment with Docker Compose.
 
 ## Quick Start
 
-> **Initialize before you expose.** The examples on this page publish the port on the loopback interface only, because initialization is unauthenticated: the first caller to reach a fresh instance receives the root token and every unseal share. Initialize and unseal from the host, then expose Egide through a TLS-terminating reverse proxy. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
+> **Initialize before you expose.** The examples on this page publish the port on the loopback interface only, because traffic is still cleartext until encrypted transport ships, so keep the safe exposure order as defense in depth even though initialization requires a bootstrap token. Initialize and unseal from the host, then expose Egide through a TLS-terminating reverse proxy. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
 
 ### Basic Setup
 
@@ -258,8 +258,10 @@ docker compose logs -f egide
 
 ### Initialize (First Time)
 
+Initialization requires the bootstrap token that the server writes to `/var/lib/egide/bootstrap-token`. It is regenerated on every start until the instance is initialized, so read the file again after a restart.
+
 ```bash
-docker compose exec egide egide operator init
+docker compose exec egide egide operator init --bootstrap-token-file /var/lib/egide/bootstrap-token
 ```
 
 ### Unseal (After Restart)

@@ -33,7 +33,7 @@ Egide has no configuration file; it is configured through CLI flags or environme
 
 ## Systemd Service
 
-> **Initialize before you expose.** The unit below binds Egide to the loopback interface, because initialization is unauthenticated: the first caller to reach a fresh instance receives the root token and every unseal share. Initialize and unseal from this host, then publish Egide through a TLS-terminating reverse proxy on the same host. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
+> **Initialize before you expose.** The unit below binds Egide to the loopback interface, because traffic is still cleartext until encrypted transport ships, so keep the safe exposure order as defense in depth even though initialization requires a bootstrap token. Initialize and unseal from this host, then publish Egide through a TLS-terminating reverse proxy on the same host. See the [bootstrap trust boundary](../security/model.md#bootstrap-trust-boundary).
 
 ### /etc/systemd/system/egide.service
 
@@ -95,8 +95,11 @@ sudo systemctl status egide
 
 ### Initialize
 
+Initialization requires the single-use bootstrap token. Without `EGIDE_BOOTSTRAP_TOKEN_FILE`, the server writes a fresh token to `<data_dir>/bootstrap-token` on every start until the instance is initialized (mode `0600` on Unix; on Windows the file inherits the ACL of the data directory, see [issue #137](https://github.com/nubster-opensources/egide/issues/137)). Read the file again after a restart. To supply your own token instead, set `EGIDE_BOOTSTRAP_TOKEN_FILE` to a file containing `egb_` followed by 64 lowercase hex characters (`egide operator bootstrap-token` prints one, or use `echo "egb_$(openssl rand -hex 32)"`).
+
 ```bash
-egide operator init
+egide operator init --bootstrap-token-file <data_dir>/bootstrap-token
+# or: cat <data_dir>/bootstrap-token | egide operator init
 
 # Output:
 # Unseal Keys (hex):

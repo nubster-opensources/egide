@@ -1,5 +1,7 @@
 //! Egide Server library - router, state, handlers.
 
+pub mod bootstrap;
+
 pub mod grpc;
 
 pub mod problem;
@@ -14,22 +16,23 @@ use std::time::Instant;
 
 use axum::{
     extract::{FromRequestParts, State},
-    http::{request::Parts, StatusCode},
+    http::{header::AUTHORIZATION, request::Parts, HeaderMap, StatusCode},
     routing::{delete, get, post},
     Json, Router,
 };
 use clap::Parser;
 use serde::{Deserialize, Serialize};
-use tokio::sync::RwLock;
+use tokio::sync::{Mutex, RwLock};
 use tower_http::trace::TraceLayer;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 pub use egide_api::ServiceContext as AppState;
 pub use egide_auth::AuthService;
 use egide_auth::{
-    AuthContext, AuthError, RootTokenBackend, ServiceTokenBackend, ServiceTokenStore,
+    bearer_token, AuthContext, AuthError, PresentedBootstrapToken, RootTokenBackend,
+    ServiceTokenBackend, ServiceTokenStore,
 };
-use egide_seal::SealManager;
+use egide_seal::{SealManager, SealStatus};
 
 /// Authenticated request extractor.
 ///
@@ -48,9 +51,7 @@ impl FromRequestParts<Arc<AppState>> for Authenticated {
             .headers
             .get(axum::http::header::AUTHORIZATION)
             .and_then(|v| v.to_str().ok())
-            .and_then(|h| h.strip_prefix("Bearer "))
-            .map(str::trim)
-            .filter(|t| !t.is_empty())
+            .and_then(egide_auth::bearer_token)
             .ok_or_else(|| Problem::new(StatusCode::UNAUTHORIZED, "missing bearer token"))?;
 
         let ctx = state.auth.validate(token).await.map_err(|e| {
@@ -90,6 +91,10 @@ pub struct Cli {
     /// gRPC server bind address.
     #[arg(long, default_value = "0.0.0.0:8201", env = "EGIDE_GRPC_BIND")]
     pub grpc_bind: String,
+
+    /// File holding an operator-supplied bootstrap token (format egb_ + 64 hex). When unset, a token is generated in the data directory.
+    #[arg(long, env = "EGIDE_BOOTSTRAP_TOKEN_FILE")]
+    pub bootstrap_token_file: Option<PathBuf>,
 }
 
 // ============================================================================
@@ -257,33 +262,34 @@ pub async fn status_handler(State(state): State<Arc<AppState>>) -> Json<StatusRe
 
 /// Handles POST `/v1/sys/init`.
 ///
-/// Init is a bootstrap operation: no bearer token is required. The service layer
-/// enforces that init can only succeed when the vault is not yet initialized.
+/// Init is a bootstrap operation: the single-use bootstrap token, presented as a
+/// bearer, is the credential. The service layer verifies and consumes it.
 pub async fn init_handler(
     State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
     Json(req): Json<InitRequest>,
 ) -> Result<Json<InitResponse>, (StatusCode, Json<ErrorResponse>)> {
-    // Bootstrap context: init is open to any caller (the shares are the credential).
+    let presented = PresentedBootstrapToken::new(
+        headers
+            .get(AUTHORIZATION)
+            .and_then(|value| value.to_str().ok())
+            .and_then(bearer_token)
+            .unwrap_or_default(),
+    );
     let view = state
-        .init(
-            &AuthContext::root(),
-            req.secret_shares,
-            req.secret_threshold,
-        )
+        .init(&presented, req.secret_shares, req.secret_threshold)
         .await
         .map_err(|e| {
             use egide_api::ServiceError as E;
-            let status = match &e {
-                E::BadRequest(_) => StatusCode::BAD_REQUEST,
-                E::Forbidden(_) => StatusCode::FORBIDDEN,
-                _ => StatusCode::INTERNAL_SERVER_ERROR,
+            let (status, error) = match e {
+                E::BadRequest(message) => (StatusCode::BAD_REQUEST, message),
+                E::Unauthenticated(message) => {
+                    tracing::warn!(transport = "rest", "bootstrap init refused");
+                    (StatusCode::UNAUTHORIZED, message)
+                },
+                other => (StatusCode::INTERNAL_SERVER_ERROR, other.to_string()),
             };
-            (
-                status,
-                Json(ErrorResponse {
-                    error: e.to_string(),
-                }),
-            )
+            (status, Json(ErrorResponse { error }))
         })?;
 
     tracing::info!(
@@ -291,6 +297,7 @@ pub async fn init_handler(
         req.secret_shares,
         req.secret_threshold
     );
+    tracing::info!(transport = "rest", "bootstrap token consumed");
 
     Ok(Json(InitResponse {
         root_token: view.root_token,
@@ -308,6 +315,7 @@ pub async fn unseal_handler(
         use egide_api::ServiceError as E;
         let status = match &e {
             E::BadRequest(_) => StatusCode::BAD_REQUEST,
+            E::Unauthenticated(_) => StatusCode::UNAUTHORIZED,
             _ => StatusCode::INTERNAL_SERVER_ERROR,
         };
         (
@@ -624,6 +632,14 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
         tracing::info!("Dev mode: auto-unseal enabled");
     }
 
+    // Prepare the bootstrap credential required to initialize a fresh instance.
+    let is_initialized = seal_manager.status() != SealStatus::Uninitialized;
+    let bootstrap_credential = bootstrap::prepare_bootstrap_credential(
+        &cli.data_dir,
+        cli.bootstrap_token_file.as_deref(),
+        is_initialized,
+    )?;
+
     // Build shared service token store.
     let service_store = ServiceTokenStore::new(
         Arc::new(seal_manager.storage().clone()) as Arc<dyn egide_storage::StorageBackend>
@@ -639,6 +655,7 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
         start_time: Instant::now(),
         version: env!("CARGO_PKG_VERSION"),
         service_tokens: service_store,
+        bootstrap: Mutex::new(bootstrap_credential),
     });
 
     // If already unsealed (dev mode), initialize the engines.

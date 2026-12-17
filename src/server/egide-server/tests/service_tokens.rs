@@ -7,7 +7,7 @@ use egide_server::{build_router, AppState, AuthService};
 use egide_storage::StorageBackend;
 use std::sync::Arc;
 use std::time::Instant;
-use tokio::sync::RwLock;
+use tokio::sync::{Mutex, RwLock};
 use tower::ServiceExt;
 
 /// Builds an initialized + unsealed Egide router and returns a usable root token.
@@ -42,6 +42,7 @@ async fn test_app() -> (tempfile::TempDir, axum::Router, String) {
         start_time: Instant::now(),
         version: "0.1.0",
         service_tokens: service_store,
+        bootstrap: Mutex::new(None),
     });
     state.ensure_secrets_engine().await.expect("secrets engine");
     state.ensure_transit_engine().await.expect("transit engine");

@@ -3,9 +3,9 @@
 use std::path::PathBuf;
 use std::time::Instant;
 
-use tokio::sync::RwLock;
+use tokio::sync::{Mutex, RwLock};
 
-use egide_auth::{AuthService, ServiceTokenStore};
+use egide_auth::{AuthService, BootstrapCredential, ServiceTokenStore};
 use egide_seal::{SealManager, SealStatus};
 use egide_secrets::SecretsEngine;
 use egide_transit::TransitEngine;
@@ -28,6 +28,8 @@ pub struct ServiceContext {
     pub version: &'static str,
     /// Native service token store (shared with the auth backend).
     pub service_tokens: ServiceTokenStore,
+    /// Single-use bootstrap credential, present only while the vault is uninitialized.
+    pub bootstrap: Mutex<Option<BootstrapCredential>>,
 }
 
 impl ServiceContext {
