@@ -8,7 +8,7 @@ use std::io::Write;
 use std::path::Path;
 
 use anyhow::Context;
-use egide_auth::{generate_bootstrap_token, BootstrapCredential, BootstrapOrigin};
+use egide_auth::{generate_bootstrap_token, BootstrapCredential, BootstrapOrigin, Zeroizing};
 
 /// Name of the generated token file inside the data directory.
 pub const BOOTSTRAP_TOKEN_FILE_NAME: &str = "bootstrap-token";
@@ -43,7 +43,14 @@ pub fn prepare_bootstrap_credential(
     }
 
     if let Some(path) = provided_path {
+        if resolves_to(path, &final_path) || resolves_to(path, &temporary_path) {
+            anyhow::bail!(
+                "bootstrap token file {} must not be the generated token file inside the data directory",
+                path.display()
+            );
+        }
         let content = std::fs::read_to_string(path)
+            .map(Zeroizing::new)
             .with_context(|| format!("cannot read bootstrap token file {}", path.display()))?;
         let credential = BootstrapCredential::from_token(&content, BootstrapOrigin::Provided)
             .map_err(|e| anyhow::anyhow!("invalid bootstrap token file {}: {e}", path.display()))?;
@@ -68,6 +75,20 @@ pub fn prepare_bootstrap_credential(
         BootstrapCredential::from_token(&token, BootstrapOrigin::Generated { path: final_path })
             .map_err(|e| anyhow::anyhow!("generated bootstrap token is invalid: {e}"))?;
     Ok(Some(credential))
+}
+
+/// Returns `true` when `candidate` designates the same file as `reserved`.
+///
+/// Paths are compared after canonicalization when both exist, and as plain
+/// joined paths otherwise.
+fn resolves_to(candidate: &Path, reserved: &Path) -> bool {
+    if candidate == reserved {
+        return true;
+    }
+    match (candidate.canonicalize(), reserved.canonicalize()) {
+        (Ok(left), Ok(right)) => left == right,
+        _ => false,
+    }
 }
 
 fn remove_leftover(path: &Path, should_warn: bool) -> anyhow::Result<()> {
@@ -172,6 +193,25 @@ mod tests {
             format!("{token}\n")
         );
         assert!(credential.matches(&PresentedBootstrapToken::new(&token)));
+    }
+
+    #[test]
+    fn provided_path_cannot_be_the_generated_file() {
+        let dir = TempDir::new().expect("tempdir");
+        let token = format!("egb_{}", "ab".repeat(32));
+        for name in ["bootstrap-token", "bootstrap-token.tmp"] {
+            let reserved = dir.path().join(name);
+            std::fs::write(&reserved, &token).expect("write");
+            let err = prepare_bootstrap_credential(dir.path(), Some(&reserved), false)
+                .expect_err("must fail");
+            let message = format!("{err:#}");
+            assert!(message.contains(name));
+            assert!(!message.contains(&token));
+            assert!(reserved.exists(), "the provided file must not be touched");
+            std::fs::remove_file(&reserved).expect("cleanup");
+        }
+        let missing = dir.path().join("bootstrap-token");
+        assert!(prepare_bootstrap_credential(dir.path(), Some(&missing), false).is_err());
     }
 
     #[test]

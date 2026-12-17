@@ -42,3 +42,4 @@ pub use error::AuthError;
 pub use root_token::{RootTokenBackend, ROOT_TOKEN_HASH_KEY};
 pub use service::AuthService;
 pub use service_token::{ServiceTokenBackend, ServiceTokenRecord, ServiceTokenStore};
+pub use zeroize::Zeroizing;
