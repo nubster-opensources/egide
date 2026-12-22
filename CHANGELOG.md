@@ -92,6 +92,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   example described options that do not exist, including TLS settings.
 
 ### Fixed
+- Container image: the build context now includes `tests/docs`, a workspace
+  member excluded by `.dockerignore`. Without its manifest, `cargo chef prepare`
+  failed and no image could be built.
 - Transit: the ciphertext envelope now carries its own algorithm
   (`egide:v{n}:{base64}` for AES-256-GCM, `egide:v{n}:{algorithm}:{base64}`
   for anything else), and `decrypt` / `rewrap` check it against the engine's
