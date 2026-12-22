@@ -29,13 +29,14 @@ deploy/
 Makefile
 rust-toolchain.toml
 
-# Tests (kept out of the runtime image, but tests/integration is a workspace
-# member whose manifest must stay in the build context for cargo to parse it)
+# Tests (kept out of the runtime image, but tests/integration and tests/docs are
+# workspace members whose manifests must stay in the build context for cargo)
 tests/
 examples/
 **/tests/
 **/*_test.rs
 !tests/integration/
+!tests/docs/
 
 # Misc
 *.log
