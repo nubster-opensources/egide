@@ -21,4 +21,4 @@ tokio.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
-testcontainers-modules = { version = "0.15.0", features = ["postgres"] }
+testcontainers-modules = { version = "0.16.0", features = ["postgres"] }
